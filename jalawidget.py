@@ -119,8 +119,8 @@ try:
             self.label.bind("<ButtonRelease-1>", self.finish_click)
             
             # اضافه کردن راست کلیک برای بستن ویجت
-            self.frame.bind("<Button-3>", self.close_widget)
-            self.label.bind("<Button-3>", self.close_widget)
+            self.frame.bind("<Button-3>", self.hide_widget)
+            self.label.bind("<Button-3>", self.hide_widget)
 
             self.offset_x = 0
             self.offset_y = 0
@@ -566,6 +566,10 @@ try:
             if hasattr(self, "tray_icon"):
                 self.tray_icon.stop()
             self.root.destroy()
+
+        def hide_widget(self, event=None):
+            self.close_calendar()
+            self.root.withdraw()
 
     if __name__ == "__main__":
         ctypes.windll.shcore.SetProcessDpiAwareness(1)
