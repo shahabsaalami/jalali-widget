@@ -3,10 +3,13 @@ import jdatetime
 from tkinter import font, messagebox
 import ctypes
 import os
+import queue
 import subprocess
 import sys
 import traceback
 import winreg
+from PIL import Image, ImageDraw
+import pystray
 
 try:
     weekdays_fa = {
@@ -72,6 +75,7 @@ try:
                 value=self.is_autostart_enabled()
             )
             self.has_moved = False
+            self.tray_actions = queue.SimpleQueue()
 
             # لیست فونت‌ها رو چاپ می‌کنیم (برای اطمینان)
             all_fonts = list(font.families())
@@ -121,7 +125,48 @@ try:
             self.offset_x = 0
             self.offset_y = 0
 
+            self.start_tray_icon()
+            self.root.after(100, self.process_tray_actions)
             self.root.mainloop()
+
+        def start_tray_icon(self):
+            image = Image.new("RGBA", (64, 64), "#222222")
+            draw = ImageDraw.Draw(image)
+            draw.rounded_rectangle(
+                (8, 8, 56, 56), radius=8, fill="#f4c542"
+            )
+            draw.rectangle((8, 20, 56, 27), fill="#356aa0")
+            draw.ellipse((27, 35, 37, 45), fill="#222222")
+
+            menu = pystray.Menu(
+                pystray.MenuItem(
+                    "نمایش ویجت",
+                    lambda icon, item: self.tray_actions.put("show"),
+                    default=True
+                ),
+                pystray.MenuItem(
+                    "خروج",
+                    lambda icon, item: self.tray_actions.put("exit")
+                )
+            )
+            self.tray_icon = pystray.Icon(
+                "JalaliDateWidget",
+                image,
+                "تاریخ امروز",
+                menu
+            )
+            self.tray_icon.run_detached()
+
+        def process_tray_actions(self):
+            while not self.tray_actions.empty():
+                action = self.tray_actions.get()
+                if action == "show":
+                    self.root.deiconify()
+                    self.root.lift()
+                elif action == "exit":
+                    self.close_widget()
+                    return
+            self.root.after(100, self.process_tray_actions)
 
         def start_move(self, event):
             self.offset_x = event.x
@@ -516,8 +561,10 @@ try:
                 self.calendar_window.destroy()
             self.calendar_window = None
             
-        def close_widget(self, event):
+        def close_widget(self, event=None):
             self.close_calendar()
+            if hasattr(self, "tray_icon"):
+                self.tray_icon.stop()
             self.root.destroy()
 
     if __name__ == "__main__":

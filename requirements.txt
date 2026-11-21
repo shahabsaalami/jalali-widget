@@ -1,3 +1,5 @@
 jdatetime>=5.2,<6
 PyInstaller>=6.13,<7
+Pillow>=11,<13
+pystray>=0.19,<1
 
