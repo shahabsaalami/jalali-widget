@@ -66,6 +66,7 @@ dist\jalawidget.exe
 
 - `jalawidget.py`: کد اصلی رابط کاربری و تقویم شمسی
 - `jalawidget.spec`: تنظیمات ساخت فایل اجرایی با PyInstaller
+- `assets/khayyam-icon.png` و `assets/khayyam-icon.ico`: آیکن خیام برای سینی سیستم و فایل اجرایی
 - `requirements.txt`: وابستگی‌های پروژه
 - `AGENTS.md`: راهنمای مشارکت در مخزن
 

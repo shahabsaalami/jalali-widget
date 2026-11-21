@@ -8,7 +8,7 @@ import subprocess
 import sys
 import traceback
 import winreg
-from PIL import Image, ImageDraw
+from PIL import Image
 import pystray
 
 try:
@@ -49,6 +49,14 @@ try:
 
     AUTOSTART_REGISTRY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
     AUTOSTART_VALUE_NAME = "JalaliDateWidget"
+
+    def get_asset_path(filename):
+        base_path = getattr(
+            sys,
+            "_MEIPASS",
+            os.path.dirname(os.path.abspath(__file__))
+        )
+        return os.path.join(base_path, filename)
 
     def get_persian_date():
         today = jdatetime.date.today()
@@ -130,13 +138,12 @@ try:
             self.root.mainloop()
 
         def start_tray_icon(self):
-            image = Image.new("RGBA", (64, 64), "#222222")
-            draw = ImageDraw.Draw(image)
-            draw.rounded_rectangle(
-                (8, 8, 56, 56), radius=8, fill="#f4c542"
+            icon_path = get_asset_path(
+                os.path.join("assets", "khayyam-icon.png")
             )
-            draw.rectangle((8, 20, 56, 27), fill="#356aa0")
-            draw.ellipse((27, 35, 37, 45), fill="#222222")
+            with Image.open(icon_path) as icon_image:
+                image = icon_image.convert("RGBA")
+            image.thumbnail((64, 64), Image.Resampling.LANCZOS)
 
             menu = pystray.Menu(
                 pystray.MenuItem(
@@ -161,12 +168,21 @@ try:
             while not self.tray_actions.empty():
                 action = self.tray_actions.get()
                 if action == "show":
-                    self.root.deiconify()
-                    self.root.lift()
+                    self.show_widget()
                 elif action == "exit":
                     self.close_widget()
                     return
             self.root.after(100, self.process_tray_actions)
+
+        def show_widget(self):
+            self.root.deiconify()
+            self.root.attributes("-topmost", True)
+            self.root.lift()
+            self.root.focus_force()
+            self.root.after(
+                300,
+                lambda: self.root.attributes("-topmost", False)
+            )
 
         def start_move(self, event):
             self.offset_x = event.x
