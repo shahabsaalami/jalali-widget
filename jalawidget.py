@@ -72,8 +72,8 @@ try:
             self.root.title("تاریخ امروز")
             self.root.overrideredirect(True)
             self.root.attributes("-topmost", False)
-            self.root.wm_attributes("-alpha", 0.85)
-            self.root.configure(bg="#222222")
+            self.root.wm_attributes("-alpha", 0.9)
+            self.root.configure(bg="#242424")
             self.calendar_window = None
             self.displayed_year = None
             self.displayed_month = None
@@ -96,11 +96,15 @@ try:
             else:
                 self.vazirmatn_font = font.Font(family=font_name, size=13)
 
-            self.frame = tk.Frame(self.root, bg="#222222", bd=0)
+            self.frame = tk.Frame(self.root, bg="#242424", bd=0)
             self.frame.pack(fill="both", expand=True)
 
             self.label = tk.Label(self.frame, text=get_persian_date(),
-                                  font=self.vazirmatn_font, fg="white", bg="#222222", padx=10, pady=5)
+                                  font=self.vazirmatn_font,
+                                  fg="white",
+                                  bg="#242424",
+                                  padx=10,
+                                  pady=5)
             self.label.pack(side="left")
 
             # بدست آوردن عرض و ارتفاع پنجره پس از pack کردن
@@ -117,6 +121,7 @@ try:
             y = screen_height - window_height - 50  # 50 برای پایین‌تر از نوار taskbar
 
             self.root.geometry(f"{window_width}x{window_height}+{x}+{y}")
+            self.apply_rounded_corners()
 
             # فعال کردن حرکت پنجره با موس
             self.frame.bind("<Button-1>", self.start_move)
@@ -135,7 +140,80 @@ try:
 
             self.start_tray_icon()
             self.root.after(100, self.process_tray_actions)
+            self.root.after(500, self.apply_acrylic_backdrop)
             self.root.mainloop()
+
+        def apply_rounded_corners(self):
+            """Clip the window to rounded corners on Windows."""
+            self.root.update_idletasks()
+            hwnd = self.root.winfo_id()
+            width = self.root.winfo_width()
+            height = self.root.winfo_height()
+            radius = 16
+
+            gdi32 = ctypes.windll.gdi32
+            user32 = ctypes.windll.user32
+            gdi32.CreateRoundRectRgn.argtypes = (
+                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+                ctypes.c_int, ctypes.c_int
+            )
+            gdi32.CreateRoundRectRgn.restype = ctypes.c_void_p
+            gdi32.DeleteObject.argtypes = (ctypes.c_void_p,)
+            gdi32.DeleteObject.restype = ctypes.c_int
+            user32.SetWindowRgn.argtypes = (
+                ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int
+            )
+            user32.SetWindowRgn.restype = ctypes.c_int
+            region = gdi32.CreateRoundRectRgn(
+                0, 0, width + 1, height + 1, radius * 2, radius * 2
+            )
+            if not region:
+                return
+
+            if not user32.SetWindowRgn(hwnd, region, True):
+                gdi32.DeleteObject(region)
+
+        def apply_acrylic_backdrop(self):
+            """Enable a dark tinted, blurred acrylic window backdrop."""
+            user32 = ctypes.windll.user32
+            user32.GetAncestor.argtypes = (ctypes.c_void_p, ctypes.c_uint)
+            user32.GetAncestor.restype = ctypes.c_void_p
+            hwnd = user32.GetAncestor(self.root.winfo_id(), 2)
+
+            class AccentPolicy(ctypes.Structure):
+                _fields_ = [
+                    ("state", ctypes.c_int),
+                    ("flags", ctypes.c_int),
+                    ("gradient_color", ctypes.c_uint),
+                    ("animation_id", ctypes.c_int)
+                ]
+
+            class WindowCompositionAttributeData(ctypes.Structure):
+                _fields_ = [
+                    ("attribute", ctypes.c_int),
+                    ("data", ctypes.POINTER(AccentPolicy)),
+                    ("size", ctypes.c_size_t)
+                ]
+
+            accent_policy = AccentPolicy(
+                3,  # ACCENT_ENABLE_BLURBEHIND
+                0,
+                0,
+                0
+            )
+            composition_data = WindowCompositionAttributeData(
+                19,  # WCA_ACCENT_POLICY
+                ctypes.pointer(accent_policy),
+                ctypes.sizeof(accent_policy)
+            )
+            user32.SetWindowCompositionAttribute.argtypes = (
+                ctypes.c_void_p,
+                ctypes.POINTER(WindowCompositionAttributeData)
+            )
+            user32.SetWindowCompositionAttribute.restype = ctypes.c_bool
+            user32.SetWindowCompositionAttribute(
+                hwnd, ctypes.byref(composition_data)
+            )
 
         def start_tray_icon(self):
             icon_path = get_asset_path(
@@ -219,7 +297,10 @@ try:
             self.calendar_window.overrideredirect(True)
             self.calendar_window.attributes("-topmost", True)
             self.calendar_window.configure(bg="#222222")
+            self.calendar_window.bind("<Escape>", self.close_calendar)
+            self.calendar_window.bind("<Button-3>", self.close_calendar)
             self.render_calendar()
+            self.calendar_window.focus_force()
 
         def render_calendar(self):
             for child in self.calendar_window.winfo_children():
@@ -254,6 +335,20 @@ try:
                 cursor="hand2"
             )
             settings_button.grid(row=0, column=1, sticky="w")
+
+            close_button = tk.Button(
+                self.calendar_window,
+                text="\u00d7",
+                command=self.close_calendar,
+                font=self.vazirmatn_font,
+                fg="#aaaaaa",
+                bg="#222222",
+                activeforeground="#ff6b6b",
+                activebackground="#333333",
+                bd=0,
+                cursor="hand2"
+            )
+            close_button.grid(row=0, column=5, sticky="e", padx=4)
 
             title = tk.Label(
                 self.calendar_window,
@@ -571,7 +666,7 @@ try:
                     continue
             return 29
 
-        def close_calendar(self):
+        def close_calendar(self, event=None):
             if (self.calendar_window is not None and
                     self.calendar_window.winfo_exists()):
                 self.calendar_window.destroy()
