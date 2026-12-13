@@ -62,6 +62,17 @@ python -m PyInstaller --clean --noconfirm .\jalawidget.spec
 dist\jalawidget.exe
 ```
 
+## انتشار نسخه جدید
+
+برای ساخت و انتشار خودکار نسخه، پس از ثبت تغییرات روی `main` یک تگ با قالب `vX.Y.Z` بسازید و آن را به GitHub بفرستید. GitHub Actions فایل اجرایی ویندوز را می‌سازد و به Release همان تگ پیوست می‌کند:
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+اجرای workflow در بخش Actions مخزن قابل مشاهده است.
+
 ## ساختار پروژه
 
 - `jalawidget.py`: کد اصلی رابط کاربری و تقویم شمسی
