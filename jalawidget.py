@@ -72,7 +72,7 @@ try:
             self.root.title("تاریخ امروز")
             self.root.overrideredirect(True)
             self.root.attributes("-topmost", False)
-            self.root.wm_attributes("-alpha", 0.9)
+            self.root.wm_attributes("-alpha", 0.99)
             self.root.configure(bg="#242424")
             self.calendar_window = None
             self.displayed_year = None
@@ -121,7 +121,6 @@ try:
             y = screen_height - window_height - 50  # 50 برای پایین‌تر از نوار taskbar
 
             self.root.geometry(f"{window_width}x{window_height}+{x}+{y}")
-            self.apply_rounded_corners()
 
             # فعال کردن حرکت پنجره با موس
             self.frame.bind("<Button-1>", self.start_move)
@@ -143,42 +142,16 @@ try:
             self.root.after(500, self.apply_acrylic_backdrop)
             self.root.mainloop()
 
-        def apply_rounded_corners(self):
-            """Clip the window to rounded corners on Windows."""
-            self.root.update_idletasks()
-            hwnd = self.root.winfo_id()
-            width = self.root.winfo_width()
-            height = self.root.winfo_height()
-            radius = 16
-
-            gdi32 = ctypes.windll.gdi32
-            user32 = ctypes.windll.user32
-            gdi32.CreateRoundRectRgn.argtypes = (
-                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
-                ctypes.c_int, ctypes.c_int
-            )
-            gdi32.CreateRoundRectRgn.restype = ctypes.c_void_p
-            gdi32.DeleteObject.argtypes = (ctypes.c_void_p,)
-            gdi32.DeleteObject.restype = ctypes.c_int
-            user32.SetWindowRgn.argtypes = (
-                ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int
-            )
-            user32.SetWindowRgn.restype = ctypes.c_int
-            region = gdi32.CreateRoundRectRgn(
-                0, 0, width + 1, height + 1, radius * 2, radius * 2
-            )
-            if not region:
-                return
-
-            if not user32.SetWindowRgn(hwnd, region, True):
-                gdi32.DeleteObject(region)
-
-        def apply_acrylic_backdrop(self):
+        def apply_acrylic_backdrop(self, window=None):
             """Enable a dark tinted, blurred acrylic window backdrop."""
+            if window is None:
+                window = self.root
+            if not window.winfo_exists():
+                return
             user32 = ctypes.windll.user32
             user32.GetAncestor.argtypes = (ctypes.c_void_p, ctypes.c_uint)
             user32.GetAncestor.restype = ctypes.c_void_p
-            hwnd = user32.GetAncestor(self.root.winfo_id(), 2)
+            hwnd = user32.GetAncestor(window.winfo_id(), 2)
 
             class AccentPolicy(ctypes.Structure):
                 _fields_ = [
@@ -196,9 +169,9 @@ try:
                 ]
 
             accent_policy = AccentPolicy(
-                3,  # ACCENT_ENABLE_BLURBEHIND
-                0,
-                0,
+                4,  # ACCENT_ENABLE_ACRYLICBLURBEHIND
+                0,  # No accent borders.
+                0xAA202020,  # AABBGGRR: tint without hiding the blurred backdrop.
                 0
             )
             composition_data = WindowCompositionAttributeData(
@@ -206,14 +179,22 @@ try:
                 ctypes.pointer(accent_policy),
                 ctypes.sizeof(accent_policy)
             )
-            user32.SetWindowCompositionAttribute.argtypes = (
+            set_composition = getattr(
+                user32, "SetWindowCompositionAttribute", None
+            )
+            if set_composition is None:
+                window.wm_attributes("-alpha", 1.0)
+                return
+            set_composition.argtypes = (
                 ctypes.c_void_p,
                 ctypes.POINTER(WindowCompositionAttributeData)
             )
-            user32.SetWindowCompositionAttribute.restype = ctypes.c_bool
-            user32.SetWindowCompositionAttribute(
+            set_composition.restype = ctypes.c_bool
+            if not set_composition(
                 hwnd, ctypes.byref(composition_data)
-            )
+            ):
+                # Keep the dark Tk background readable if acrylic is unavailable.
+                window.wm_attributes("-alpha", 1.0)
 
         def start_tray_icon(self):
             icon_path = get_asset_path(
@@ -295,11 +276,13 @@ try:
             self.selected_date = today
             self.calendar_window = tk.Toplevel(self.root)
             self.calendar_window.overrideredirect(True)
-            self.calendar_window.attributes("-topmost", True)
+            self.calendar_window.attributes("-topmost", False)
+            self.calendar_window.wm_attributes("-alpha", 0.99)
             self.calendar_window.configure(bg="#222222")
             self.calendar_window.bind("<Escape>", self.close_calendar)
             self.calendar_window.bind("<Button-3>", self.close_calendar)
             self.render_calendar()
+            self.apply_acrylic_backdrop(self.calendar_window)
             self.calendar_window.focus_force()
 
         def render_calendar(self):
