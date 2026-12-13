@@ -5,7 +5,11 @@ a = Analysis(
     ['jalawidget.py'],
     pathex=[],
     binaries=[],
-    datas=[('assets/khayyam-icon.png', 'assets')],
+    datas=[
+        ('assets/khayyam-icon.png', 'assets'),
+        ('assets/fonts/Vazirmatn-FD-Medium.ttf', 'assets/fonts'),
+        ('assets/fonts/OFL.txt', 'assets/fonts'),
+    ],
     hiddenimports=['pystray._win32'],
     hookspath=[],
     hooksconfig={},

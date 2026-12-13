@@ -68,6 +68,8 @@ try:
 
     class PersianDateWidget:
         def __init__(self):
+            self.bundled_font_path = None
+            self.load_bundled_font()
             self.root = tk.Tk()
             self.root.title("تاریخ امروز")
             self.root.overrideredirect(True)
@@ -85,9 +87,7 @@ try:
             self.has_moved = False
             self.tray_actions = queue.SimpleQueue()
 
-            # لیست فونت‌ها رو چاپ می‌کنیم (برای اطمینان)
             all_fonts = list(font.families())
-            # print("Fonts installed:", all_fonts)
 
             font_name = "Vazirmatn FD Medium"
             if font_name not in all_fonts:
@@ -141,6 +141,30 @@ try:
             self.root.after(100, self.process_tray_actions)
             self.root.after(500, self.apply_acrylic_backdrop)
             self.root.mainloop()
+
+        def load_bundled_font(self):
+            """Register the packaged font for this process before Tk starts."""
+            font_path = get_asset_path(
+                os.path.join("assets", "fonts", "Vazirmatn-FD-Medium.ttf")
+            )
+            if not os.path.isfile(font_path):
+                return
+            add_font = ctypes.windll.gdi32.AddFontResourceExW
+            add_font.argtypes = (ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_void_p)
+            add_font.restype = ctypes.c_int
+            if add_font(font_path, 0x10, None):  # FR_PRIVATE
+                self.bundled_font_path = font_path
+
+        def unload_bundled_font(self):
+            if self.bundled_font_path is None:
+                return
+            remove_font = ctypes.windll.gdi32.RemoveFontResourceExW
+            remove_font.argtypes = (
+                ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_void_p
+            )
+            remove_font.restype = ctypes.c_bool
+            remove_font(self.bundled_font_path, 0x10, None)
+            self.bundled_font_path = None
 
         def apply_acrylic_backdrop(self, window=None):
             """Enable a dark tinted, blurred acrylic window backdrop."""
@@ -660,6 +684,7 @@ try:
             if hasattr(self, "tray_icon"):
                 self.tray_icon.stop()
             self.root.destroy()
+            self.unload_bundled_font()
 
         def hide_widget(self, event=None):
             self.close_calendar()
