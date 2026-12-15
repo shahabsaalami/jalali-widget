@@ -888,15 +888,29 @@ try:
             )
             close_button.grid(row=0, column=5, sticky="e", padx=4)
 
-            title = tk.Label(
+            year_button = tk.Button(
                 self.calendar_window,
-                text=f"{months_fa[self.displayed_month]} {self.displayed_year}",
+                text=(
+                    f"{months_fa[self.displayed_month]} "
+                    f"{self.displayed_year} ▼"
+                ),
+                command=self.show_year_selector,
                 font=self.vazirmatn_font,
                 fg="white",
                 bg="#222222",
-                pady=8
+                activeforeground="#f4c542",
+                activebackground="#333333",
+                bd=0,
+                padx=8,
+                pady=8,
+                cursor="hand2"
             )
-            title.grid(row=0, column=2, columnspan=3, sticky="ew")
+            year_button.grid(
+                row=0,
+                column=2,
+                columnspan=3,
+                sticky="ew"
+            )
 
             next_button = tk.Button(
                 self.calendar_window,
@@ -1256,6 +1270,98 @@ try:
             )
             self.selected_date = None
             self.render_calendar()
+
+        def show_year_selector(self):
+            first_year = max(1, self.displayed_year - 10)
+            last_year = min(3000, self.displayed_year + 10)
+            years = list(range(first_year, last_year + 1))
+            picker = tk.Frame(
+                self.calendar_window,
+                bg="#292929",
+                highlightbackground="#555555",
+                highlightthickness=1,
+                padx=10,
+                pady=8
+            )
+            picker.place(relx=0.5, rely=0.5, anchor="center")
+            picker.lift()
+            picker.bind("<Escape>", lambda event: picker.destroy())
+
+            header = tk.Frame(picker, bg="#292929")
+            header.pack(fill="x", pady=(0, 3))
+
+            tk.Label(
+                header,
+                text="انتخاب سال",
+                font=(self.vazirmatn_font.actual("family"), 11),
+                fg="white",
+                bg="#292929"
+            ).pack(side="right", padx=4)
+
+            tk.Button(
+                header,
+                text="×",
+                command=picker.destroy,
+                font=self.vazirmatn_font,
+                fg="#aaaaaa",
+                bg="#292929",
+                activeforeground="#ff6b6b",
+                activebackground="#383838",
+                bd=0,
+                cursor="hand2"
+            ).pack(side="left", padx=2)
+
+            digit_map = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+            tk.Label(
+                picker,
+                text=(
+                    f"{str(first_year).translate(digit_map)} تا "
+                    f"{str(last_year).translate(digit_map)}"
+                ),
+                font=(self.vazirmatn_font.actual("family"), 8),
+                fg="#aaaaaa",
+                bg="#292929"
+            ).pack(pady=(0, 7))
+
+            years_grid = tk.Frame(picker, bg="#292929")
+            years_grid.pack()
+
+            def choose_year(year):
+                picker.destroy()
+                if year == self.displayed_year:
+                    return
+
+                self.displayed_year = year
+                self.selected_date = None
+                self.render_calendar()
+
+            for index, year in enumerate(years):
+                is_current = year == self.displayed_year
+                year_button = tk.Button(
+                    years_grid,
+                    text=str(year).translate(digit_map),
+                    command=lambda selected=year: choose_year(selected),
+                    font=(self.vazirmatn_font.actual("family"), 9),
+                    width=5,
+                    fg="#222222" if is_current else "white",
+                    bg="#f4c542" if is_current else "#383838",
+                    activeforeground="#222222",
+                    activebackground="#e0b735",
+                    bd=0,
+                    padx=5,
+                    pady=5,
+                    cursor="hand2"
+                )
+                row = index // 3
+                column = 2 - (index % 3)
+                year_button.grid(
+                    row=row,
+                    column=column,
+                    padx=3,
+                    pady=3,
+                    sticky="ew"
+                )
+
 
         def select_day(self, day):
             self.selected_date = jdatetime.date(
