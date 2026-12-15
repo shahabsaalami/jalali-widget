@@ -6,6 +6,7 @@ a = Analysis(
     pathex=[],
     binaries=[],
     datas=[
+        ('iran-calendar-events.json', '.'),
         ('assets/khayyam-icon.png', 'assets'),
         ('assets/fonts/Vazirmatn-FD-Medium.ttf', 'assets/fonts'),
         ('assets/fonts/OFL.txt', 'assets/fonts'),

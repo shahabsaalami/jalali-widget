@@ -1,13 +1,21 @@
-import tkinter as tk
-import jdatetime
-from tkinter import font, messagebox
 import ctypes
+import datetime
+from functools import lru_cache
+import json
+import math
+import msvcrt
 import os
 import queue
 import subprocess
 import sys
+import threading
 import traceback
+import tkinter as tk
+import urllib.request
 import winreg
+from tkinter import font, messagebox
+
+import jdatetime
 from PIL import Image
 import pystray
 
@@ -49,6 +57,12 @@ try:
 
     AUTOSTART_REGISTRY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
     AUTOSTART_VALUE_NAME = "JalaliDateWidget"
+    CALENDAR_DATA_FILENAME = "iran-calendar-events.json"
+    CALENDAR_DATA_URL = (
+        "https://gist.githubusercontent.com/shahabsaalami/"
+        "b8d0cde44f86ee1c17ab32aa000e3e91/raw/"
+        "iran-calendar-events.json"
+    )
 
     def get_asset_path(filename):
         base_path = getattr(
@@ -66,6 +80,323 @@ try:
         year = today.year
         return f"{weekday} {day} {month} {year}"
 
+    ISLAMIC_EPOCH_JDN = 1948440
+    ISLAMIC_CYCLE_DAYS = 10631
+    TEHRAN_LATITUDE = 35.6892
+    TEHRAN_LONGITUDE = 51.3890
+    TEHRAN_TIMEZONE = datetime.timezone(
+        datetime.timedelta(hours=3, minutes=30)
+    )
+    UTC_TIMEZONE = datetime.timezone.utc
+    UNIX_EPOCH_JULIAN_DATE = 2440587.5
+    NEW_MOON_EPOCH_JULIAN_DATE = 2451550.09766
+    SYNODIC_MONTH_DAYS = 29.530588861
+
+    def islamic_year_start_jdn(year):
+        return (
+            ISLAMIC_EPOCH_JDN +
+            (year - 1) * 354 +
+            (3 + 11 * year) // 30
+        )
+
+    def islamic_month_start_jdn(year, month):
+        month_offset = (59 * (month - 1) + 1) // 2
+        return islamic_year_start_jdn(year) + month_offset
+
+    def gregorian_to_hijri_civil(gregorian_date):
+        """Return a tabular date used to label an astronomical lunar month."""
+        # Iranian month starts can differ from the arithmetic cycle; apply
+        # the astronomical month start separately when calculating its day.
+        julian_day = gregorian_date.toordinal() + 1721425
+        hijri_year = max(
+            1,
+            ((julian_day - ISLAMIC_EPOCH_JDN) * 30) //
+            ISLAMIC_CYCLE_DAYS + 1
+        )
+
+        while islamic_year_start_jdn(hijri_year + 1) <= julian_day:
+            hijri_year += 1
+        while islamic_year_start_jdn(hijri_year) > julian_day:
+            hijri_year -= 1
+
+        hijri_month = 1
+        for month in range(2, 13):
+            if islamic_month_start_jdn(hijri_year, month) > julian_day:
+                break
+            hijri_month = month
+
+        hijri_day = (
+            julian_day -
+            islamic_month_start_jdn(hijri_year, hijri_month) +
+            1
+        )
+        return hijri_year, hijri_month, hijri_day
+
+    def delta_t_seconds(year):
+        """Estimate TT-UT from the standard Espenak-Meeus polynomials."""
+        if year < -500:
+            u = (year - 1820) / 100
+            return -20 + 32 * u * u
+        if year < 500:
+            u = year / 100
+            return (
+                10583.6 - 1014.41 * u + 33.78311 * u ** 2
+                - 5.952053 * u ** 3 - 0.1798452 * u ** 4
+                + 0.022174192 * u ** 5 + 0.0090316521 * u ** 6
+            )
+        if year < 1600:
+            u = (year - 1000) / 100
+            return (
+                1574.2 - 556.01 * u + 71.23472 * u ** 2
+                + 0.319781 * u ** 3 - 0.8503463 * u ** 4
+                - 0.005050998 * u ** 5 + 0.0083572073 * u ** 6
+            )
+        if year < 1700:
+            t = year - 1600
+            return 120 - 0.9808 * t - 0.01532 * t ** 2 + t ** 3 / 7129
+        if year < 1800:
+            t = year - 1700
+            return (
+                8.83 + 0.1603 * t - 0.0059285 * t ** 2
+                + 0.00013336 * t ** 3 - t ** 4 / 1174000
+            )
+        if year < 1860:
+            t = year - 1800
+            return (
+                13.72 - 0.332447 * t + 0.0068612 * t ** 2
+                + 0.0041116 * t ** 3 - 0.00037436 * t ** 4
+                + 0.0000121272 * t ** 5 - 0.0000001699 * t ** 6
+                + 0.000000000875 * t ** 7
+            )
+        if year < 1900:
+            t = year - 1860
+            return (
+                7.62 + 0.5737 * t - 0.251754 * t ** 2
+                + 0.01680668 * t ** 3 - 0.0004473624 * t ** 4
+                + t ** 5 / 233174
+            )
+        if year < 1920:
+            t = year - 1900
+            return (
+                -2.79 + 1.494119 * t - 0.0598939 * t ** 2
+                + 0.0061966 * t ** 3 - 0.000197 * t ** 4
+            )
+        if year < 1941:
+            t = year - 1920
+            return 21.20 + 0.84493 * t - 0.0761 * t ** 2 + 0.0020936 * t ** 3
+        if year < 1961:
+            t = year - 1950
+            return 29.07 + 0.407 * t - t ** 2 / 233 + t ** 3 / 2547
+        if year < 1986:
+            t = year - 1975
+            return 45.45 + 1.067 * t - t ** 2 / 260 - t ** 3 / 718
+        if year < 2005:
+            t = year - 2000
+            return (
+                63.86 + 0.3345 * t - 0.060374 * t ** 2
+                + 0.0017275 * t ** 3 + 0.000651814 * t ** 4
+                + 0.00002373599 * t ** 5
+            )
+        if year < 2050:
+            t = year - 2000
+            return 62.92 + 0.32217 * t + 0.005589 * t ** 2
+        u = (year - 1820) / 100
+        future_estimate = -20 + 32 * u * u
+        if year < 2150:
+            future_estimate -= 0.5628 * (2150 - year)
+        return future_estimate
+
+    def sine_degrees(angle):
+        return math.sin(math.radians(angle % 360))
+
+    @lru_cache(maxsize=4096)
+    def meeus_new_moon_jde(lunation):
+        """Return the Meeus true-new-moon time in Julian Ephemeris Days."""
+        k = float(lunation)
+        t = k / 1236.85
+        t2 = t * t
+        t3 = t2 * t
+        jde = (
+            NEW_MOON_EPOCH_JULIAN_DATE + SYNODIC_MONTH_DAYS * k
+            + 0.00015437 * t2 - 0.00000015 * t3
+            + 0.00000000073 * t2 * t2
+        )
+
+        eccentricity = 1 - 0.002516 * t - 0.0000074 * t2
+        sun_anomaly = (
+            2.5534 + 29.10535670 * k - 0.0000014 * t2
+            - 0.00000011 * t3
+        )
+        moon_anomaly = (
+            201.5643 + 385.81693528 * k + 0.0107582 * t2
+            + 0.00001238 * t3 - 0.000000058 * t2 * t2
+        )
+        latitude_argument = (
+            160.7108 + 390.67050284 * k - 0.0016118 * t2
+            - 0.00000227 * t3 + 0.000000011 * t2 * t2
+        )
+        ascending_node = (
+            124.7746 - 1.56375588 * k + 0.0020672 * t2
+            + 0.00000215 * t3
+        )
+
+        m = math.radians(sun_anomaly % 360)
+        m_prime = math.radians(moon_anomaly % 360)
+        f = math.radians(latitude_argument % 360)
+        omega = math.radians(ascending_node % 360)
+        correction = math.fsum((
+            -0.4072 * math.sin(m_prime),
+            0.17241 * eccentricity * math.sin(m),
+            0.01608 * math.sin(2 * m_prime),
+            0.01039 * math.sin(2 * f),
+            0.00739 * eccentricity * math.sin(m_prime - m),
+            -0.00514 * eccentricity * math.sin(m_prime + m),
+            0.00208 * eccentricity ** 2 * math.sin(2 * m),
+            -0.00111 * math.sin(m_prime - 2 * f),
+            -0.00057 * math.sin(m_prime + 2 * f),
+            0.00056 * eccentricity * math.sin(2 * m_prime + m),
+            -0.00042 * math.sin(3 * m_prime),
+            0.00042 * eccentricity * math.sin(m + 2 * f),
+            0.00038 * eccentricity * math.sin(m - 2 * f),
+            -0.00024 * eccentricity * math.sin(2 * m_prime - m),
+            -0.00017 * math.sin(omega),
+            -0.00007 * math.sin(m_prime + 2 * m),
+            0.00004 * math.sin(2 * (m_prime - f)),
+            0.00004 * math.sin(3 * m),
+            0.00003 * math.sin(m_prime + m - 2 * f),
+            0.00003 * math.sin(2 * (m_prime + f)),
+            -0.00003 * math.sin(m_prime + m + 2 * f),
+            0.00003 * math.sin(m_prime - m + 2 * f),
+            -0.00002 * math.sin(m_prime - m - 2 * f),
+            -0.00002 * math.sin(3 * m_prime + m),
+            0.00002 * math.sin(4 * m_prime),
+        ))
+
+        planetary_arguments = (
+            (0.000325, 299.77 + 0.107408 * k - 0.009173 * t2),
+            (0.000165, 251.88 + 0.016321 * k),
+            (0.000164, 251.83 + 26.651886 * k),
+            (0.000126, 349.42 + 36.412478 * k),
+            (0.000110, 84.66 + 18.206239 * k),
+            (0.000062, 141.74 + 53.303771 * k),
+            (0.000060, 207.14 + 2.453732 * k),
+            (0.000056, 154.84 + 7.306860 * k),
+            (0.000047, 34.52 + 27.261239 * k),
+            (0.000042, 207.19 + 0.121824 * k),
+            (0.000040, 291.34 + 1.844379 * k),
+            (0.000037, 161.72 + 24.198154 * k),
+            (0.000035, 239.56 + 25.513099 * k),
+            (0.000023, 331.55 + 3.592518 * k),
+        )
+        planetary_correction = math.fsum(
+            coefficient * sine_degrees(argument)
+            for coefficient, argument in planetary_arguments
+        )
+        return jde + correction + planetary_correction
+
+    def julian_date_to_utc_datetime(julian_date):
+        unix_epoch = datetime.datetime(1970, 1, 1, tzinfo=UTC_TIMEZONE)
+        return unix_epoch + datetime.timedelta(
+            days=julian_date - UNIX_EPOCH_JULIAN_DATE
+        )
+
+    @lru_cache(maxsize=4096)
+    def meeus_new_moon_utc(lunation):
+        jde = meeus_new_moon_jde(lunation)
+        approximate_utc = julian_date_to_utc_datetime(jde)
+        delta_t = delta_t_seconds(approximate_utc.year)
+        return approximate_utc - datetime.timedelta(seconds=delta_t)
+
+    @lru_cache(maxsize=4096)
+    def tehran_sunset_utc(local_date):
+        """Estimate Tehran sunset with the NOAA sunrise/sunset equations."""
+        day_of_year = local_date.timetuple().tm_yday
+        longitude_hour = TEHRAN_LONGITUDE / 15
+        approximate_day = day_of_year + (18 - longitude_hour) / 24
+        mean_anomaly = 0.9856 * approximate_day - 3.289
+        true_longitude = (
+            mean_anomaly
+            + 1.916 * sine_degrees(mean_anomaly)
+            + 0.020 * sine_degrees(2 * mean_anomaly)
+            + 282.634
+        ) % 360
+
+        right_ascension = math.degrees(math.atan(
+            0.91764 * math.tan(math.radians(true_longitude))
+        )) % 360
+        right_ascension += (
+            math.floor(true_longitude / 90) * 90
+            - math.floor(right_ascension / 90) * 90
+        )
+        right_ascension /= 15
+
+        sin_declination = 0.39782 * sine_degrees(true_longitude)
+        cos_declination = math.cos(math.asin(sin_declination))
+        cos_hour_angle = (
+            math.cos(math.radians(90.833))
+            - sin_declination * math.sin(math.radians(TEHRAN_LATITUDE))
+        ) / (
+            cos_declination * math.cos(math.radians(TEHRAN_LATITUDE))
+        )
+        hour_angle = math.degrees(math.acos(cos_hour_angle)) / 15
+        local_mean_time = (
+            hour_angle + right_ascension - 0.06571 * approximate_day - 6.622
+        )
+        universal_time = (local_mean_time - longitude_hour) % 24
+        return datetime.datetime.combine(
+            local_date,
+            datetime.time.min,
+            tzinfo=UTC_TIMEZONE
+        ) + datetime.timedelta(hours=universal_time)
+
+    @lru_cache(maxsize=4096)
+    def hijri_month_start_for_lunation(lunation):
+        """Start at the first day after the moon is 18h old at Tehran sunset."""
+        new_moon = meeus_new_moon_utc(lunation)
+        first_evening = new_moon.astimezone(TEHRAN_TIMEZONE).date()
+        for day_offset in range(4):
+            evening = first_evening + datetime.timedelta(days=day_offset)
+            moon_age_hours = (
+                tehran_sunset_utc(evening) - new_moon
+            ).total_seconds() / 3600
+            if moon_age_hours >= 18:
+                return evening + datetime.timedelta(days=1)
+        raise ValueError("Could not find the first estimated Hijri day")
+
+    def datetime_to_julian_date(value):
+        value_utc = value.astimezone(UTC_TIMEZONE)
+        unix_epoch = datetime.datetime(1970, 1, 1, tzinfo=UTC_TIMEZONE)
+        return (
+            UNIX_EPOCH_JULIAN_DATE
+            + (value_utc - unix_epoch).total_seconds() / 86400
+        )
+
+    @lru_cache(maxsize=4096)
+    def gregorian_to_hijri(gregorian_date):
+        """Estimate an Iranian Hijri date using Tehran's 18-hour rule."""
+        local_noon = datetime.datetime.combine(
+            gregorian_date,
+            datetime.time(hour=12),
+            tzinfo=TEHRAN_TIMEZONE
+        )
+        target_julian_date = datetime_to_julian_date(local_noon)
+        lunation = math.floor(
+            (target_julian_date - NEW_MOON_EPOCH_JULIAN_DATE)
+            / SYNODIC_MONTH_DAYS + 0.5
+        )
+        if meeus_new_moon_utc(lunation) > local_noon.astimezone(UTC_TIMEZONE):
+            lunation -= 1
+
+        month_start = hijri_month_start_for_lunation(lunation)
+        if month_start > gregorian_date:
+            lunation -= 1
+            month_start = hijri_month_start_for_lunation(lunation)
+
+        label_date = month_start + datetime.timedelta(days=14)
+        hijri_year, hijri_month, _ = gregorian_to_hijri_civil(label_date)
+        hijri_day = (gregorian_date - month_start).days + 1
+        return hijri_year, hijri_month, hijri_day
+
     class PersianDateWidget:
         def __init__(self):
             self.bundled_font_path = None
@@ -80,6 +411,7 @@ try:
             self.displayed_year = None
             self.displayed_month = None
             self.selected_date = None
+            self.calendar_data = self.load_calendar_data()
             self.show_gregorian = tk.BooleanVar(value=False)
             self.start_with_windows = tk.BooleanVar(
                 value=self.is_autostart_enabled()
@@ -139,8 +471,201 @@ try:
 
             self.start_tray_icon()
             self.root.after(100, self.process_tray_actions)
+            self.refresh_calendar_data_async()
+            self.schedule_daily_calendar_refresh()
             self.root.after(500, self.apply_acrylic_backdrop)
             self.root.mainloop()
+
+        @staticmethod
+        def is_valid_calendar_data(data):
+            if (not isinstance(data, dict) or
+                    data.get("schema_version") != 3 or
+                    not isinstance(data.get("events"), list) or
+                    not data.get("events")):
+                return False
+            return all(
+                isinstance(event, dict) and
+                isinstance(event.get("title"), str) and
+                bool(event.get("title")) and
+                isinstance(event.get("is_holiday"), bool) and
+                isinstance(event.get("date_rule"), dict) and
+                event["date_rule"].get("calendar") in {
+                    "jalali", "gregorian", "hijri_qamari"
+                } and
+                isinstance(event["date_rule"].get("month"), int) and
+                1 <= event["date_rule"]["month"] <= 12 and
+                isinstance(event["date_rule"].get("day"), int) and
+                1 <= event["date_rule"]["day"] <= 31
+                for event in data["events"]
+            )
+
+        @staticmethod
+        def get_calendar_cache_path():
+            local_app_data = os.environ.get("LOCALAPPDATA")
+            if not local_app_data:
+                local_app_data = os.path.expanduser("~")
+            return os.path.join(
+                local_app_data,
+                "JalaliDateWidget",
+                CALENDAR_DATA_FILENAME
+            )
+
+        def load_calendar_data(self):
+            paths = [
+                self.get_calendar_cache_path(),
+                get_asset_path(CALENDAR_DATA_FILENAME)
+            ]
+            for path in paths:
+                try:
+                    with open(path, "r", encoding="utf-8") as data_file:
+                        data = json.load(data_file)
+                    if self.is_valid_calendar_data(data):
+                        return data
+                except (OSError, ValueError):
+                    continue
+            return {"schema_version": 3, "events": []}
+
+        def refresh_calendar_data_async(self):
+            if not self.claim_calendar_refresh_for_today():
+                return
+
+            def fetch_calendar_data():
+                try:
+                    request = urllib.request.Request(
+                        CALENDAR_DATA_URL,
+                        headers={"User-Agent": "JalaliDateWidget/1.0"}
+                    )
+                    with urllib.request.urlopen(request, timeout=8) as response:
+                        raw_data = response.read(4_000_001)
+                    if len(raw_data) > 4_000_000:
+                        return
+                    remote_data = json.loads(raw_data.decode("utf-8"))
+                    if not self.is_valid_calendar_data(remote_data):
+                        return
+                    current_date = self.calendar_data.get(
+                        "source_checked_on", ""
+                    )
+                    remote_date = remote_data.get("source_checked_on", "")
+                    if remote_date < current_date:
+                        return
+                    self.save_calendar_cache(remote_data)
+                    self.tray_actions.put(("calendar-data", remote_data))
+                except Exception:
+                    # The bundled and cached data keep the calendar usable offline.
+                    return
+
+            threading.Thread(
+                target=fetch_calendar_data,
+                name="calendar-data-refresh",
+                daemon=True
+            ).start()
+
+        def claim_calendar_refresh_for_today(self):
+            marker_path = f"{self.get_calendar_cache_path()}.refresh-date"
+            lock_path = f"{marker_path}.lock"
+            today = datetime.date.today().isoformat()
+            try:
+                os.makedirs(os.path.dirname(marker_path), exist_ok=True)
+                with open(lock_path, "a+b") as lock_file:
+                    if os.path.getsize(lock_path) == 0:
+                        lock_file.write(b"\0")
+                        lock_file.flush()
+                    lock_file.seek(0)
+                    try:
+                        msvcrt.locking(
+                            lock_file.fileno(), msvcrt.LK_NBLCK, 1
+                        )
+                    except OSError:
+                        return False
+
+                    try:
+                        try:
+                            with open(
+                                marker_path, "r", encoding="utf-8"
+                            ) as marker_file:
+                                if marker_file.read().strip() == today:
+                                    return False
+                        except OSError:
+                            pass
+
+                        temporary_path = f"{marker_path}.tmp"
+                        with open(
+                            temporary_path, "w", encoding="utf-8"
+                        ) as marker_file:
+                            marker_file.write(today)
+                        os.replace(temporary_path, marker_path)
+                        return True
+                    finally:
+                        lock_file.seek(0)
+                        msvcrt.locking(
+                            lock_file.fileno(), msvcrt.LK_UNLCK, 1
+                        )
+            except OSError:
+                return False
+
+        def schedule_daily_calendar_refresh(self):
+            now = datetime.datetime.now()
+            tomorrow = now.date() + datetime.timedelta(days=1)
+            next_midnight = datetime.datetime.combine(
+                tomorrow,
+                datetime.time.min
+            )
+            delay_ms = max(
+                1000,
+                int((next_midnight - now).total_seconds() * 1000)
+            )
+            self.root.after(delay_ms, self.run_scheduled_calendar_refresh)
+
+        def run_scheduled_calendar_refresh(self):
+            self.refresh_calendar_data_async()
+            self.schedule_daily_calendar_refresh()
+
+        def save_calendar_cache(self, data):
+            cache_path = self.get_calendar_cache_path()
+            temporary_path = f"{cache_path}.tmp"
+            try:
+                os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+                with open(temporary_path, "w", encoding="utf-8") as cache_file:
+                    json.dump(data, cache_file, ensure_ascii=False)
+                os.replace(temporary_path, cache_path)
+            except OSError:
+                return
+
+        def get_events_for_date(self, selected_date):
+            gregorian_date = selected_date.togregorian()
+            hijri_year, hijri_month, hijri_day = gregorian_to_hijri(
+                gregorian_date
+            )
+            matching_events = []
+            for event in self.calendar_data.get("events", []):
+                rule = event.get("date_rule", {})
+                calendar = rule.get("calendar")
+                if calendar == "jalali":
+                    matches = (
+                        selected_date.month == rule.get("month") and
+                        selected_date.day == rule.get("day")
+                    )
+                elif calendar == "gregorian":
+                    matches = (
+                        gregorian_date.month == rule.get("month") and
+                        gregorian_date.day == rule.get("day")
+                    )
+                elif calendar == "hijri_qamari":
+                    matches = (
+                        hijri_month == rule.get("month") and
+                        hijri_day == rule.get("day")
+                    )
+                else:
+                    matches = False
+
+                if matches:
+                    matching_events.append({
+                        "title": event["title"],
+                        "is_holiday": event["is_holiday"],
+                        "is_recurring": True,
+                        "is_lunar_calculated": calendar == "hijri_qamari"
+                    })
+            return matching_events
 
         def load_bundled_font(self):
             """Register the packaged font for this process before Tk starts."""
@@ -255,6 +780,12 @@ try:
                 elif action == "exit":
                     self.close_widget()
                     return
+                elif (isinstance(action, tuple) and
+                      action[0] == "calendar-data"):
+                    self.calendar_data = action[1]
+                    if (self.calendar_window is not None and
+                            self.calendar_window.winfo_exists()):
+                        self.render_calendar()
             self.root.after(100, self.process_tray_actions)
 
         def show_widget(self):
@@ -423,12 +954,24 @@ try:
                 self.displayed_year,
                 self.displayed_month
             )
+            events_by_day = {
+                day: self.get_events_for_date(jdatetime.date(
+                    self.displayed_year,
+                    self.displayed_month,
+                    day
+                ))
+                for day in range(1, month_length + 1)
+            }
 
             for day in range(1, month_length + 1):
                 current_date = jdatetime.date(
                     self.displayed_year,
                     self.displayed_month,
                     day
+                )
+                day_events = events_by_day[day]
+                is_holiday = any(
+                    event.get("is_holiday") for event in day_events
                 )
                 position = start_column + day - 1
                 row = position // 7 + content_start_row + 1
@@ -444,6 +987,8 @@ try:
                     foreground = "#ffd1d1" if is_friday else "white"
                 elif is_today:
                     foreground = "#9b1c1c" if is_friday else "#222222"
+                elif is_holiday:
+                    foreground = "#ff6b6b"
                 else:
                     foreground = "#ff6b6b" if is_friday else "white"
                 if is_selected:
@@ -493,6 +1038,23 @@ try:
                     gregorian_label.pack()
                     clickable_widgets.append(gregorian_label)
 
+                if day_events:
+                    marker_color = (
+                        "#ff6b6b" if is_holiday else "#f4c542"
+                    )
+                    event_marker = tk.Label(
+                        day_cell,
+                        text="●",
+                        font=(self.vazirmatn_font.actual("family"), 6),
+                        fg=marker_color,
+                        bg=cell_background,
+                        padx=0,
+                        pady=0,
+                        cursor="hand2"
+                    )
+                    event_marker.pack()
+                    clickable_widgets.append(event_marker)
+
                 for widget in clickable_widgets:
                     widget.bind(
                         "<Button-1>",
@@ -522,6 +1084,86 @@ try:
                     sticky="ew",
                     pady=(5, 0)
                 )
+
+                selected_events = self.get_events_for_date(
+                    self.selected_date
+                )
+                event_row = details_row + 1
+
+                if selected_events:
+                    for event in selected_events:
+                        is_event_holiday = event.get("is_holiday", False)
+                        if is_event_holiday:
+                            status = "تعطیل رسمی"
+                            event_color = "#ff8a80"
+                        else:
+                            status = "مناسبت"
+                            event_color = "#f4c542"
+                        tk.Label(
+                            self.calendar_window,
+                            text=f"{status} · {event.get('title', '')}",
+                            font=(self.vazirmatn_font.actual("family"), 9),
+                            fg=event_color,
+                            bg="#222222",
+                            wraplength=340,
+                            justify="center",
+                            pady=1
+                        ).grid(
+                            row=event_row,
+                            column=0,
+                            columnspan=7,
+                            sticky="ew"
+                        )
+                        event_row += 1
+                else:
+                    tk.Label(
+                        self.calendar_window,
+                        text="مناسبتی برای این روز ثبت نشده است.",
+                        font=(self.vazirmatn_font.actual("family"), 9),
+                        fg="#aaaaaa",
+                        bg="#222222",
+                        pady=3
+                    ).grid(
+                        row=event_row,
+                        column=0,
+                        columnspan=7,
+                        sticky="ew"
+                    )
+                    event_row += 1
+
+                legend_row = event_row
+            else:
+                legend_row = (
+                    (start_column + month_length - 1) // 7 +
+                    content_start_row + 2
+                )
+
+            legend_frame = tk.Frame(
+                self.calendar_window,
+                bg="#222222"
+            )
+            legend_frame.grid(
+                row=legend_row,
+                column=0,
+                columnspan=7,
+                pady=(4, 2)
+            )
+            tk.Label(
+                legend_frame,
+                text="● تعطیلی رسمی",
+                font=(self.vazirmatn_font.actual("family"), 8),
+                fg="#ff6b6b",
+                bg="#222222",
+                padx=5
+            ).pack(side="right")
+            tk.Label(
+                legend_frame,
+                text="● مناسبت",
+                font=(self.vazirmatn_font.actual("family"), 8),
+                fg="#f4c542",
+                bg="#222222",
+                padx=5
+            ).pack(side="right")
 
             self.calendar_window.update_idletasks()
             calendar_width = self.calendar_window.winfo_width()
