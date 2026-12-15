@@ -44,7 +44,10 @@ try:
         10: 'October', 11: 'November', 12: 'December'
     }
 
-    calendar_weekdays = ['ش', 'ی', 'د', 'س', 'چ', 'پ', 'ج']
+    calendar_weekdays = [
+        'شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه',
+        'چهارشنبه', 'پنجشنبه', 'جمعه'
+    ]
     weekday_columns = {
         'Saturday': 0,
         'Sunday': 1,
@@ -54,6 +57,71 @@ try:
         'Thursday': 5,
         'Friday': 6
     }
+
+    PERSIAN_DIGIT_MAP = str.maketrans(
+        "0123456789",
+        "۰۱۲۳۴۵۶۷۸۹"
+    )
+    CALENDAR_COLORS = {
+        "window": "#0a1929",
+        "surface": "#10243a",
+        "surface_alt": "#1a3049",
+        "surface_high": "#223d5a",
+        "day": "#10243a",
+        "day_adjacent": "#10243a",
+        "grid": "#334d67",
+        "outline": "#2b4561",
+        "text": "#e8f0f8",
+        "muted": "#a4b8cc",
+        "accent": "#5b95d6",
+        "accent_border": "#5b95d6",
+        "today": "#f2ca78",
+        "holiday": "#ef98a1",
+        "event": "#81cdb3",
+    }
+    CALENDAR_WINDOW_WIDTH = 340
+    CALENDAR_WINDOW_HEIGHT = 432
+    CALENDAR_WEEK_COUNT = 6
+    CALENDAR_CELL_HEIGHT = 34
+    CALENDAR_DETAIL_HEIGHT = 88
+
+    def to_persian_digits(value):
+        return str(value).translate(PERSIAN_DIGIT_MAP)
+
+    def draw_rounded_rectangle(
+        canvas,
+        x1,
+        y1,
+        x2,
+        y2,
+        radius,
+        fill,
+        outline="",
+        width=1
+    ):
+        radius = min(radius, (x2 - x1) / 2, (y2 - y1) / 2)
+        corners = (
+            (x2 - radius, y1 + radius, -90),
+            (x2 - radius, y2 - radius, 0),
+            (x1 + radius, y2 - radius, 90),
+            (x1 + radius, y1 + radius, 180)
+        )
+        points = []
+        for center_x, center_y, start_angle in corners:
+            for step in range(9):
+                angle = math.radians(start_angle + step * 90 / 8)
+                points.extend((
+                    center_x + radius * math.cos(angle),
+                    center_y + radius * math.sin(angle)
+                ))
+        return canvas.create_polygon(
+            *points,
+            fill=fill,
+            outline=outline,
+            width=width,
+            smooth=True,
+            splinesteps=12
+        )
 
     AUTOSTART_REGISTRY_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
     AUTOSTART_VALUE_NAME = "JalaliDateWidget"
@@ -78,7 +146,7 @@ try:
         day = today.day
         month = months_fa.get(today.month, today.month)
         year = today.year
-        return f"{weekday} {day} {month} {year}"
+        return to_persian_digits(f"{weekday} {day} {month} {year}")
 
     ISLAMIC_EPOCH_JDN = 1948440
     ISLAMIC_CYCLE_DAYS = 10631
@@ -405,8 +473,8 @@ try:
             self.root.title("تاریخ امروز")
             self.root.overrideredirect(True)
             self.root.attributes("-topmost", False)
-            self.root.wm_attributes("-alpha", 0.99)
-            self.root.configure(bg="#242424")
+            self.root.wm_attributes("-alpha", 1.0)
+            self.root.configure(bg=CALENDAR_COLORS["window"])
             self.calendar_window = None
             self.displayed_year = None
             self.displayed_month = None
@@ -428,13 +496,19 @@ try:
             else:
                 self.vazirmatn_font = font.Font(family=font_name, size=13)
 
-            self.frame = tk.Frame(self.root, bg="#242424", bd=0)
+            self.frame = tk.Frame(
+                self.root,
+                bg=CALENDAR_COLORS["surface"],
+                bd=0,
+                highlightbackground=CALENDAR_COLORS["outline"],
+                highlightthickness=1
+            )
             self.frame.pack(fill="both", expand=True)
 
             self.label = tk.Label(self.frame, text=get_persian_date(),
                                   font=self.vazirmatn_font,
-                                  fg="white",
-                                  bg="#242424",
+                                  fg=CALENDAR_COLORS["text"],
+                                  bg=CALENDAR_COLORS["surface"],
                                   padx=10,
                                   pady=5)
             self.label.pack(side="left")
@@ -473,7 +547,6 @@ try:
             self.root.after(100, self.process_tray_actions)
             self.refresh_calendar_data_async()
             self.schedule_daily_calendar_refresh()
-            self.root.after(500, self.apply_acrylic_backdrop)
             self.root.mainloop()
 
         @staticmethod
@@ -720,7 +793,7 @@ try:
             accent_policy = AccentPolicy(
                 4,  # ACCENT_ENABLE_ACRYLICBLURBEHIND
                 0,  # No accent borders.
-                0xAA202020,  # AABBGGRR: tint without hiding the blurred backdrop.
+                0xAA512710,  # AABBGGRR: deep blue tint over the blurred backdrop.
                 0
             )
             composition_data = WindowCompositionAttributeData(
@@ -832,12 +905,11 @@ try:
             self.calendar_window = tk.Toplevel(self.root)
             self.calendar_window.overrideredirect(True)
             self.calendar_window.attributes("-topmost", False)
-            self.calendar_window.wm_attributes("-alpha", 0.99)
-            self.calendar_window.configure(bg="#222222")
+            self.calendar_window.wm_attributes("-alpha", 1.0)
+            self.calendar_window.configure(bg=CALENDAR_COLORS["window"])
             self.calendar_window.bind("<Escape>", self.close_calendar)
             self.calendar_window.bind("<Button-3>", self.close_calendar)
             self.render_calendar()
-            self.apply_acrylic_backdrop(self.calendar_window)
             self.calendar_window.focus_force()
 
         def render_calendar(self):
@@ -845,117 +917,161 @@ try:
                 child.destroy()
 
             today = jdatetime.date.today()
+            if self.selected_date is None:
+                self.selected_date = jdatetime.date(
+                    self.displayed_year,
+                    self.displayed_month,
+                    1
+                )
+            colors = CALENDAR_COLORS
+            font_family = self.vazirmatn_font.actual("family")
 
-            previous_button = tk.Button(
+            def calendar_font(size, weight="normal"):
+                return (font_family, size, weight)
+
+            backdrop = tk.Canvas(
                 self.calendar_window,
-                text="▶",
-                command=lambda: self.change_month(-1),
-                font=self.vazirmatn_font,
-                fg="white",
-                bg="#222222",
-                activeforeground="#f4c542",
-                activebackground="#333333",
-                bd=0,
-                cursor="hand2"
+                bg=colors["window"],
+                highlightthickness=0,
+                bd=0
             )
-            previous_button.grid(row=0, column=6, sticky="e", padx=4)
-
-            settings_button = tk.Button(
-                self.calendar_window,
-                text="⚙",
-                command=lambda: self.show_settings_menu(settings_button),
-                font=self.vazirmatn_font,
-                fg="#aaaaaa",
-                bg="#222222",
-                activeforeground="white",
-                activebackground="#333333",
-                bd=0,
-                cursor="hand2"
+            backdrop.place(x=0, y=0, relwidth=1, relheight=1)
+            draw_rounded_rectangle(
+                backdrop,
+                2,
+                2,
+                CALENDAR_WINDOW_WIDTH - 2,
+                CALENDAR_WINDOW_HEIGHT - 2,
+                radius=20,
+                fill=colors["surface"],
+                outline=colors["outline"]
             )
-            settings_button.grid(row=0, column=1, sticky="w")
 
-            close_button = tk.Button(
+            panel = tk.Frame(
                 self.calendar_window,
-                text="\u00d7",
+                bg=colors["surface"],
+                highlightthickness=0,
+                padx=10,
+                pady=8
+            )
+            panel.pack(fill="both", expand=True, padx=10, pady=8)
+
+            header = tk.Frame(panel, bg=colors["surface"])
+            header.pack(fill="x")
+            header.grid_columnconfigure(2, weight=1)
+
+            button_style = {
+                "font": calendar_font(13),
+                "fg": colors["muted"],
+                "bg": colors["surface"],
+                "activeforeground": colors["text"],
+                "activebackground": colors["surface_alt"],
+                "bd": 0,
+                "highlightthickness": 0,
+                "padx": 6,
+                "pady": 2,
+                "cursor": "hand2"
+            }
+            tk.Button(
+                header,
+                text="×",
                 command=self.close_calendar,
-                font=self.vazirmatn_font,
-                fg="#aaaaaa",
-                bg="#222222",
-                activeforeground="#ff6b6b",
-                activebackground="#333333",
+                font=calendar_font(16),
+                fg=colors["muted"],
+                bg=colors["surface"],
+                activeforeground=colors["holiday"],
+                activebackground=colors["surface"],
                 bd=0,
                 cursor="hand2"
-            )
-            close_button.grid(row=0, column=5, sticky="e", padx=4)
+            ).grid(row=0, column=0, padx=(0, 3))
+            tk.Button(
+                header,
+                text="‹",
+                command=lambda: self.change_month(-1),
+                **button_style
+            ).grid(row=0, column=1, padx=3)
 
             year_button = tk.Button(
-                self.calendar_window,
+                header,
                 text=(
                     f"{months_fa[self.displayed_month]} "
-                    f"{self.displayed_year} ▼"
+                    f"{to_persian_digits(self.displayed_year)}"
                 ),
                 command=self.show_year_selector,
-                font=self.vazirmatn_font,
-                fg="white",
-                bg="#222222",
-                activeforeground="#f4c542",
-                activebackground="#333333",
+                font=calendar_font(15, "bold"),
+                fg=colors["text"],
+                bg=colors["surface"],
+                activeforeground=colors["accent_border"],
+                activebackground=colors["surface"],
                 bd=0,
-                padx=8,
-                pady=8,
+                padx=4,
+                pady=3,
                 cursor="hand2"
             )
-            year_button.grid(
-                row=0,
-                column=2,
-                columnspan=3,
-                sticky="ew"
-            )
+            year_button.grid(row=0, column=2, sticky="ew", padx=4)
 
-            next_button = tk.Button(
-                self.calendar_window,
-                text="◀",
+            tk.Button(
+                header,
+                text="›",
                 command=lambda: self.change_month(1),
-                font=self.vazirmatn_font,
-                fg="white",
-                bg="#222222",
-                activeforeground="#f4c542",
-                activebackground="#333333",
+                **button_style
+            ).grid(row=0, column=3, padx=3)
+
+            settings_button = tk.Button(
+                header,
+                text="⚙",
+                command=lambda: self.show_settings_menu(settings_button),
+                font=calendar_font(14),
+                fg=colors["muted"],
+                bg=colors["surface"],
+                activeforeground=colors["text"],
+                activebackground=colors["surface_alt"],
                 bd=0,
+                padx=5,
                 cursor="hand2"
             )
-            next_button.grid(row=0, column=0, sticky="w", padx=4)
+            settings_button.grid(row=0, column=4, padx=(4, 0))
 
-            content_start_row = 1
             if self.show_gregorian.get():
                 gregorian_range = self.get_gregorian_month_range(
                     self.displayed_year,
                     self.displayed_month
                 )
                 tk.Label(
-                    self.calendar_window,
-                    text=gregorian_range,
-                    font=(self.vazirmatn_font.actual("family"), 9),
-                    fg="#aaaaaa",
-                    bg="#222222",
-                    pady=2
-                ).grid(row=1, column=0, columnspan=7, sticky="ew")
-                content_start_row = 2
+                    panel,
+                    text=to_persian_digits(gregorian_range),
+                    font=calendar_font(9),
+                    fg=colors["muted"],
+                    bg=colors["surface"],
+                    pady=1
+                ).pack(fill="x")
 
-            for column, weekday in enumerate(calendar_weekdays):
-                is_friday_header = column == 6
+            weekday_frame = tk.Frame(panel, bg=colors["surface"])
+            weekday_frame.pack(fill="x", pady=(6, 0))
+            for column in range(7):
+                weekday_frame.grid_columnconfigure(
+                    column,
+                    weight=1,
+                    uniform="calendar-weekdays"
+                )
+            weekday_short_names = ["ش", "ی", "د", "س", "چ", "پ", "ج"]
+            for index, weekday in enumerate(calendar_weekdays):
+                is_friday_header = weekday == "جمعه"
                 tk.Label(
-                    self.calendar_window,
-                    text=weekday,
-                    font=self.vazirmatn_font,
-                    width=3,
-                    fg="#ff6b6b" if is_friday_header else "#aaaaaa",
-                    bg="#222222"
-                ).grid(
-                    row=content_start_row,
-                    column=6 - column,
-                    padx=2,
+                    weekday_frame,
+                    text=weekday_short_names[index],
+                    font=calendar_font(9, "bold"),
+                    fg=(
+                        colors["holiday"] if is_friday_header else
+                        colors["text"]
+                    ),
+                    bg=colors["surface"],
                     pady=2
+                ).grid(
+                    row=0,
+                    column=6 - index,
+                    sticky="ew",
+                    padx=1
                 )
 
             first_day = jdatetime.date(
@@ -968,235 +1084,284 @@ try:
                 self.displayed_year,
                 self.displayed_month
             )
-            events_by_day = {
-                day: self.get_events_for_date(jdatetime.date(
-                    self.displayed_year,
-                    self.displayed_month,
-                    day
-                ))
-                for day in range(1, month_length + 1)
-            }
+            previous_year, previous_month = self.shift_month(
+                self.displayed_year,
+                self.displayed_month,
+                -1
+            )
+            next_year, next_month = self.shift_month(
+                self.displayed_year,
+                self.displayed_month,
+                1
+            )
+            previous_month_length = (
+                self.get_month_length(previous_year, previous_month)
+                if previous_year > 0 else 0
+            )
+            week_count = CALENDAR_WEEK_COUNT
+            cell_count = week_count * 7
 
-            for day in range(1, month_length + 1):
-                current_date = jdatetime.date(
-                    self.displayed_year,
-                    self.displayed_month,
-                    day
+            calendar_grid = tk.Frame(panel, bg=colors["surface"])
+            calendar_grid.pack(fill="x", pady=(2, 0))
+            for column in range(7):
+                calendar_grid.grid_columnconfigure(
+                    column,
+                    weight=1,
+                    uniform="calendar-days"
                 )
-                day_events = events_by_day[day]
+            for row in range(week_count):
+                calendar_grid.grid_rowconfigure(
+                    row,
+                    minsize=CALENDAR_CELL_HEIGHT + 2
+                )
+
+            for position in range(cell_count):
+                day = position - start_column + 1
+                is_current_month = 1 <= day <= month_length
+                if day < 1:
+                    if previous_year < 1:
+                        continue
+                    current_date = jdatetime.date(
+                        previous_year,
+                        previous_month,
+                        previous_month_length + day
+                    )
+                elif day > month_length:
+                    current_date = jdatetime.date(
+                        next_year,
+                        next_month,
+                        day - month_length
+                    )
+                else:
+                    current_date = jdatetime.date(
+                        self.displayed_year,
+                        self.displayed_month,
+                        day
+                    )
+
+                day_events = self.get_events_for_date(current_date)
                 is_holiday = any(
                     event.get("is_holiday") for event in day_events
                 )
-                position = start_column + day - 1
-                row = position // 7 + content_start_row + 1
+                row = position // 7
                 column = 6 - (position % 7)
                 is_today = (
-                    day == today.day and
-                    self.displayed_month == today.month and
-                    self.displayed_year == today.year
+                    current_date == today
                 )
                 is_selected = current_date == self.selected_date
                 is_friday = current_date.strftime("%A") == "Friday"
-                if is_selected:
-                    foreground = "#ffd1d1" if is_friday else "white"
-                elif is_today:
-                    foreground = "#9b1c1c" if is_friday else "#222222"
-                elif is_holiday:
-                    foreground = "#ff6b6b"
-                else:
-                    foreground = "#ff6b6b" if is_friday else "white"
-                if is_selected:
-                    cell_background = "#356aa0"
-                elif is_today:
-                    cell_background = "#f4c542"
-                else:
-                    cell_background = "#222222"
+                foreground = (
+                    colors["muted"] if not is_current_month else
+                    colors["text"] if is_selected else
+                    colors["today"] if is_today else
+                    colors["holiday"] if is_holiday or is_friday else
+                    colors["text"]
+                )
 
-                day_cell = tk.Frame(
-                    self.calendar_window,
-                    bg=cell_background,
-                    padx=2,
+                day_cell = tk.Canvas(
+                    calendar_grid,
+                    bg=colors["surface"],
+                    highlightthickness=0,
+                    bd=0,
+                    width=44,
+                    height=CALENDAR_CELL_HEIGHT,
+                    cursor="hand2" if is_current_month else "arrow"
+                )
+                day_cell.grid(
+                    row=row,
+                    column=column,
+                    sticky="nsew",
+                    padx=1,
                     pady=1
                 )
-                day_cell.grid(row=row, column=column, padx=2, pady=2)
-
-                day_label = tk.Label(
-                    day_cell,
-                    text=str(day),
-                    font=self.vazirmatn_font,
-                    width=3,
-                    fg=foreground,
-                    bg=cell_background,
-                    padx=0,
-                    pady=0
+                center_x = 22
+                circle_color = (
+                    colors["accent"] if is_selected else colors["surface"]
                 )
-                day_label.pack()
+                circle_outline = (
+                    colors["today"] if is_today and not is_selected else
+                    circle_color
+                )
+                day_cell.create_oval(
+                    center_x - 13,
+                    1,
+                    center_x + 13,
+                    27,
+                    fill=circle_color,
+                    outline=circle_outline,
+                    width=1 if is_today and not is_selected else 0
+                )
+                day_y = 13 if self.show_gregorian.get() else 15
+                day_cell.create_text(
+                    center_x,
+                    day_y,
+                    text=to_persian_digits(current_date.day),
+                    font=calendar_font(12, "bold"),
+                    fill=foreground,
+                    anchor="center"
+                )
 
-                clickable_widgets = [day_cell, day_label]
                 if self.show_gregorian.get():
                     gregorian_day = current_date.togregorian().day
-                    gregorian_label = tk.Label(
-                        day_cell,
-                        text=str(gregorian_day),
-                        font=(self.vazirmatn_font.actual("family"), 8),
-                        width=3,
-                        fg=(
-                            "#dbeafe" if is_selected else
-                            "#705600" if is_today else
-                            "#777777"
+                    day_cell.create_text(
+                        center_x,
+                        27,
+                        text=to_persian_digits(gregorian_day),
+                        font=calendar_font(7),
+                        fill=(
+                            colors["muted"] if is_current_month else
+                            colors["grid"]
                         ),
-                        bg=cell_background,
-                        padx=0,
-                        pady=0
+                        anchor="center"
                     )
-                    gregorian_label.pack()
-                    clickable_widgets.append(gregorian_label)
 
-                if day_events:
+                if day_events and is_current_month:
                     marker_color = (
-                        "#ff6b6b" if is_holiday else "#f4c542"
+                        colors["holiday"] if is_holiday else colors["event"]
                     )
-                    event_marker = tk.Label(
-                        day_cell,
-                        text="●",
-                        font=(self.vazirmatn_font.actual("family"), 6),
-                        fg=marker_color,
-                        bg=cell_background,
-                        padx=0,
-                        pady=0,
-                        cursor="hand2"
+                    day_cell.create_oval(
+                        center_x - 2,
+                        30,
+                        center_x + 2,
+                        34,
+                        fill=marker_color,
+                        outline=""
                     )
-                    event_marker.pack()
-                    clickable_widgets.append(event_marker)
-
-                for widget in clickable_widgets:
-                    widget.bind(
-                        "<Button-1>",
-                        lambda event, selected_day=day: self.select_day(
-                            selected_day
-                        )
+                day_cell.bind(
+                    "<Button-1>",
+                    lambda event, selected_date=current_date: self.select_calendar_date(
+                        selected_date
                     )
-
-            if self.selected_date is not None:
-                details_row = (
-                    (start_column + month_length - 1) // 7 +
-                    content_start_row + 2
-                )
-                tk.Label(
-                    self.calendar_window,
-                    text=self.format_selected_date(self.selected_date),
-                    font=(self.vazirmatn_font.actual("family"), 10),
-                    fg="white",
-                    bg="#2d2d2d",
-                    padx=8,
-                    pady=6,
-                    justify="center"
-                ).grid(
-                    row=details_row,
-                    column=0,
-                    columnspan=7,
-                    sticky="ew",
-                    pady=(5, 0)
                 )
 
-                selected_events = self.get_events_for_date(
-                    self.selected_date
+            details_width = CALENDAR_WINDOW_WIDTH - 20
+            details = tk.Canvas(
+                panel,
+                bg=colors["surface"],
+                highlightthickness=0,
+                bd=0,
+                width=details_width,
+                height=CALENDAR_DETAIL_HEIGHT
+            )
+            details.pack(fill="x", pady=(8, 0))
+            draw_rounded_rectangle(
+                details,
+                1,
+                1,
+                details_width - 1,
+                CALENDAR_DETAIL_HEIGHT - 1,
+                radius=15,
+                fill=colors["surface_alt"]
+            )
+
+            selected_date_parts = self.format_selected_date(
+                self.selected_date
+            ).splitlines()
+            details.create_text(
+                details_width - 15,
+                17,
+                text=selected_date_parts[0],
+                font=calendar_font(12, "bold"),
+                fill=colors["text"],
+                anchor="e"
+            )
+            event_top = 43
+            if self.show_gregorian.get() and len(selected_date_parts) > 1:
+                details.create_text(
+                    details_width - 15,
+                    33,
+                    text=selected_date_parts[1],
+                    font=calendar_font(8),
+                    fill=colors["muted"],
+                    anchor="e"
                 )
-                event_row = details_row + 1
+                event_top = 48
 
-                if selected_events:
-                    for event in selected_events:
-                        is_event_holiday = event.get("is_holiday", False)
-                        if is_event_holiday:
-                            status = "تعطیل رسمی"
-                            event_color = "#ff8a80"
-                        else:
-                            status = "مناسبت"
-                            event_color = "#f4c542"
-                        tk.Label(
-                            self.calendar_window,
-                            text=f"{status} · {event.get('title', '')}",
-                            font=(self.vazirmatn_font.actual("family"), 9),
-                            fg=event_color,
-                            bg="#222222",
-                            wraplength=340,
-                            justify="center",
-                            pady=1
-                        ).grid(
-                            row=event_row,
-                            column=0,
-                            columnspan=7,
-                            sticky="ew"
-                        )
-                        event_row += 1
-                else:
-                    tk.Label(
-                        self.calendar_window,
-                        text="مناسبتی برای این روز ثبت نشده است.",
-                        font=(self.vazirmatn_font.actual("family"), 9),
-                        fg="#aaaaaa",
-                        bg="#222222",
-                        pady=3
-                    ).grid(
-                        row=event_row,
-                        column=0,
-                        columnspan=7,
-                        sticky="ew"
-                    )
-                    event_row += 1
-
-                legend_row = event_row
+            selected_events = self.get_events_for_date(self.selected_date)
+            if selected_events:
+                is_event_holiday = any(
+                    event.get("is_holiday", False)
+                    for event in selected_events
+                )
+                event_color = (
+                    colors["holiday"] if is_event_holiday else
+                    colors["event"]
+                )
+                status = "تعطیل رسمی" if is_event_holiday else "مناسبت"
+                details.create_oval(
+                    details_width - 21,
+                    event_top + 4,
+                    details_width - 15,
+                    event_top + 10,
+                    fill=event_color,
+                    outline=""
+                )
+                details.create_text(
+                    details_width - 27,
+                    event_top + 7,
+                    text=status,
+                    font=calendar_font(8),
+                    fill=event_color,
+                    anchor="e"
+                )
+                event_titles = "\n".join(
+                    event.get("title", "") for event in selected_events
+                )
+                details.create_text(
+                    details_width - 103,
+                    event_top,
+                    text=event_titles,
+                    font=calendar_font(8),
+                    fill=colors["text"],
+                    anchor="ne",
+                    justify="right",
+                    width=205
+                )
             else:
-                legend_row = (
-                    (start_column + month_length - 1) // 7 +
-                    content_start_row + 2
+                details.create_text(
+                    details_width - 15,
+                    event_top + 7,
+                    text="بدون مناسبت",
+                    font=calendar_font(8),
+                    fill=colors["muted"],
+                    anchor="e"
                 )
-
-            legend_frame = tk.Frame(
-                self.calendar_window,
-                bg="#222222"
-            )
-            legend_frame.grid(
-                row=legend_row,
-                column=0,
-                columnspan=7,
-                pady=(4, 2)
-            )
-            tk.Label(
-                legend_frame,
-                text="● تعطیلی رسمی",
-                font=(self.vazirmatn_font.actual("family"), 8),
-                fg="#ff6b6b",
-                bg="#222222",
-                padx=5
-            ).pack(side="right")
-            tk.Label(
-                legend_frame,
-                text="● مناسبت",
-                font=(self.vazirmatn_font.actual("family"), 8),
-                fg="#f4c542",
-                bg="#222222",
-                padx=5
-            ).pack(side="right")
 
             self.calendar_window.update_idletasks()
-            calendar_width = self.calendar_window.winfo_width()
-            calendar_height = self.calendar_window.winfo_height()
-            x = self.root.winfo_x() + self.root.winfo_width() - calendar_width
-            y = self.root.winfo_y() - calendar_height - 6
-            if y < 0:
-                y = self.root.winfo_y() + self.root.winfo_height() + 6
-            self.calendar_window.geometry(f"+{max(0, x)}+{y}")
+            calendar_width = CALENDAR_WINDOW_WIDTH
+            calendar_height = CALENDAR_WINDOW_HEIGHT
+            screen_width = self.root.winfo_screenwidth()
+            screen_height = self.root.winfo_screenheight()
+            root_right = self.root.winfo_rootx() + self.root.winfo_width()
+            x = max(
+                8,
+                min(
+                    root_right - calendar_width,
+                    screen_width - calendar_width - 8
+                )
+            )
+            root_top = self.root.winfo_rooty()
+            y = root_top - calendar_height - 6
+            if y < 8:
+                y = self.root.winfo_rooty() + self.root.winfo_height() + 6
+            if y + calendar_height > screen_height - 8:
+                y = max(8, screen_height - calendar_height - 8)
+            self.calendar_window.resizable(False, False)
+            self.calendar_window.minsize(calendar_width, calendar_height)
+            self.calendar_window.maxsize(calendar_width, calendar_height)
+            self.calendar_window.geometry(
+                f"{calendar_width}x{calendar_height}+{x}+{y}"
+            )
 
         def show_settings_menu(self, button):
             menu = tk.Menu(
                 self.calendar_window,
                 tearoff=False,
                 font=self.vazirmatn_font,
-                bg="#222222",
-                fg="white",
-                activebackground="#444444",
-                activeforeground="white"
+                bg=CALENDAR_COLORS["surface_alt"],
+                fg=CALENDAR_COLORS["text"],
+                activebackground=CALENDAR_COLORS["grid"],
+                activeforeground=CALENDAR_COLORS["text"]
             )
             menu.add_checkbutton(
                 label="نمایش ماه میلادی",
@@ -1263,12 +1428,27 @@ try:
                 )
 
         def change_month(self, offset):
+            selected_day = (
+                self.selected_date.day
+                if self.selected_date is not None else 1
+            )
             self.displayed_year, self.displayed_month = self.shift_month(
                 self.displayed_year,
                 self.displayed_month,
                 offset
             )
-            self.selected_date = None
+            selected_day = min(
+                selected_day,
+                self.get_month_length(
+                    self.displayed_year,
+                    self.displayed_month
+                )
+            )
+            self.selected_date = jdatetime.date(
+                self.displayed_year,
+                self.displayed_month,
+                selected_day
+            )
             self.render_calendar()
 
         def show_year_selector(self):
@@ -1277,8 +1457,8 @@ try:
             years = list(range(first_year, last_year + 1))
             picker = tk.Frame(
                 self.calendar_window,
-                bg="#292929",
-                highlightbackground="#555555",
+                bg=CALENDAR_COLORS["surface_alt"],
+                highlightbackground=CALENDAR_COLORS["outline"],
                 highlightthickness=1,
                 padx=10,
                 pady=8
@@ -1287,15 +1467,15 @@ try:
             picker.lift()
             picker.bind("<Escape>", lambda event: picker.destroy())
 
-            header = tk.Frame(picker, bg="#292929")
+            header = tk.Frame(picker, bg=CALENDAR_COLORS["surface_alt"])
             header.pack(fill="x", pady=(0, 3))
 
             tk.Label(
                 header,
                 text="انتخاب سال",
                 font=(self.vazirmatn_font.actual("family"), 11),
-                fg="white",
-                bg="#292929"
+                fg=CALENDAR_COLORS["text"],
+                bg=CALENDAR_COLORS["surface_alt"]
             ).pack(side="right", padx=4)
 
             tk.Button(
@@ -1303,27 +1483,26 @@ try:
                 text="×",
                 command=picker.destroy,
                 font=self.vazirmatn_font,
-                fg="#aaaaaa",
-                bg="#292929",
-                activeforeground="#ff6b6b",
-                activebackground="#383838",
+                fg=CALENDAR_COLORS["muted"],
+                bg=CALENDAR_COLORS["surface_alt"],
+                activeforeground=CALENDAR_COLORS["holiday"],
+                activebackground=CALENDAR_COLORS["surface_alt"],
                 bd=0,
                 cursor="hand2"
             ).pack(side="left", padx=2)
 
-            digit_map = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
             tk.Label(
                 picker,
                 text=(
-                    f"{str(first_year).translate(digit_map)} تا "
-                    f"{str(last_year).translate(digit_map)}"
+                    f"{to_persian_digits(first_year)} تا "
+                    f"{to_persian_digits(last_year)}"
                 ),
                 font=(self.vazirmatn_font.actual("family"), 8),
-                fg="#aaaaaa",
-                bg="#292929"
+                fg=CALENDAR_COLORS["muted"],
+                bg=CALENDAR_COLORS["surface_alt"]
             ).pack(pady=(0, 7))
 
-            years_grid = tk.Frame(picker, bg="#292929")
+            years_grid = tk.Frame(picker, bg=CALENDAR_COLORS["surface_alt"])
             years_grid.pack()
 
             def choose_year(year):
@@ -1331,22 +1510,40 @@ try:
                 if year == self.displayed_year:
                     return
 
+                selected_day = (
+                    self.selected_date.day
+                    if self.selected_date is not None else 1
+                )
                 self.displayed_year = year
-                self.selected_date = None
+                selected_day = min(
+                    selected_day,
+                    self.get_month_length(year, self.displayed_month)
+                )
+                self.selected_date = jdatetime.date(
+                    year,
+                    self.displayed_month,
+                    selected_day
+                )
                 self.render_calendar()
 
             for index, year in enumerate(years):
                 is_current = year == self.displayed_year
                 year_button = tk.Button(
                     years_grid,
-                    text=str(year).translate(digit_map),
+                    text=to_persian_digits(year),
                     command=lambda selected=year: choose_year(selected),
                     font=(self.vazirmatn_font.actual("family"), 9),
                     width=5,
-                    fg="#222222" if is_current else "white",
-                    bg="#f4c542" if is_current else "#383838",
-                    activeforeground="#222222",
-                    activebackground="#e0b735",
+                    fg=(
+                        CALENDAR_COLORS["text"] if is_current else
+                        CALENDAR_COLORS["text"]
+                    ),
+                    bg=(
+                        CALENDAR_COLORS["accent"] if is_current else
+                        CALENDAR_COLORS["surface_high"]
+                    ),
+                    activeforeground=CALENDAR_COLORS["text"],
+                    activebackground=CALENDAR_COLORS["accent_border"] if is_current else CALENDAR_COLORS["grid"],
                     bd=0,
                     padx=5,
                     pady=5,
@@ -1363,23 +1560,28 @@ try:
                 )
 
 
+        def select_calendar_date(self, selected_date):
+            self.displayed_year = selected_date.year
+            self.displayed_month = selected_date.month
+            self.selected_date = selected_date
+            self.render_calendar()
+
         def select_day(self, day):
-            self.selected_date = jdatetime.date(
+            self.select_calendar_date(jdatetime.date(
                 self.displayed_year,
                 self.displayed_month,
                 day
-            )
-            self.render_calendar()
+            ))
 
         @staticmethod
         def format_selected_date(selected_date):
             weekday = weekdays_fa[selected_date.strftime("%A")]
-            persian_date = (
+            persian_date = to_persian_digits(
                 f"{weekday} {selected_date.day} "
                 f"{months_fa[selected_date.month]} {selected_date.year}"
             )
             gregorian_date = selected_date.togregorian()
-            gregorian_text = (
+            gregorian_text = to_persian_digits(
                 f"{gregorian_date.day} "
                 f"{gregorian_months[gregorian_date.month]} "
                 f"{gregorian_date.year}"
