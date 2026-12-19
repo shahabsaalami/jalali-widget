@@ -998,7 +998,7 @@ try:
                     f"{to_persian_digits(self.displayed_year)}"
                 ),
                 command=self.show_year_selector,
-                font=calendar_font(15, "bold"),
+                font=calendar_font(16, "bold"),
                 fg=colors["text"],
                 bg=colors["surface"],
                 activeforeground=colors["accent_border"],
@@ -1060,7 +1060,7 @@ try:
                 tk.Label(
                     weekday_frame,
                     text=weekday_short_names[index],
-                    font=calendar_font(9, "bold"),
+                    font=calendar_font(10, "bold"),
                     fg=(
                         colors["holiday"] if is_friday_header else
                         colors["text"]
@@ -1191,21 +1191,25 @@ try:
                     outline=circle_outline,
                     width=1 if is_today and not is_selected else 0
                 )
-                day_y = 13 if self.show_gregorian.get() else 15
+                show_gregorian = self.show_gregorian.get()
+                day_y = 9 if show_gregorian else 14
                 day_cell.create_text(
                     center_x,
                     day_y,
                     text=to_persian_digits(current_date.day),
-                    font=calendar_font(12, "bold"),
+                    font=calendar_font(
+                        11 if show_gregorian else 12,
+                        "bold"
+                    ),
                     fill=foreground,
                     anchor="center"
                 )
 
-                if self.show_gregorian.get():
+                if show_gregorian:
                     gregorian_day = current_date.togregorian().day
                     day_cell.create_text(
                         center_x,
-                        27,
+                        22,
                         text=to_persian_digits(gregorian_day),
                         font=calendar_font(7),
                         fill=(
@@ -1220,10 +1224,10 @@ try:
                         colors["holiday"] if is_holiday else colors["event"]
                     )
                     day_cell.create_oval(
-                        center_x - 2,
-                        30,
-                        center_x + 2,
-                        34,
+                        center_x - 3,
+                        27,
+                        center_x + 3,
+                        33,
                         fill=marker_color,
                         outline=""
                     )
@@ -1244,14 +1248,14 @@ try:
                 height=CALENDAR_DETAIL_HEIGHT
             )
             details.pack(fill="x", pady=(8, 0))
-            draw_rounded_rectangle(
-                details,
+            details.create_rectangle(
                 1,
                 1,
                 details_width - 1,
                 CALENDAR_DETAIL_HEIGHT - 1,
-                radius=15,
-                fill=colors["surface_alt"]
+                fill=colors["surface_alt"],
+                outline=colors["surface_alt"],
+                width=0
             )
 
             selected_date_parts = self.format_selected_date(
@@ -1261,7 +1265,7 @@ try:
                 details_width - 15,
                 17,
                 text=selected_date_parts[0],
-                font=calendar_font(12, "bold"),
+                font=calendar_font(14, "bold"),
                 fill=colors["text"],
                 anchor="e"
             )
@@ -1271,7 +1275,7 @@ try:
                     details_width - 15,
                     33,
                     text=selected_date_parts[1],
-                    font=calendar_font(8),
+                    font=calendar_font(9),
                     fill=colors["muted"],
                     anchor="e"
                 )
@@ -1300,7 +1304,7 @@ try:
                     details_width - 27,
                     event_top + 7,
                     text=status,
-                    font=calendar_font(8),
+                    font=calendar_font(9),
                     fill=event_color,
                     anchor="e"
                 )
@@ -1311,7 +1315,7 @@ try:
                     details_width - 103,
                     event_top,
                     text=event_titles,
-                    font=calendar_font(8),
+                    font=calendar_font(9),
                     fill=colors["text"],
                     anchor="ne",
                     justify="right",
@@ -1322,7 +1326,7 @@ try:
                     details_width - 15,
                     event_top + 7,
                     text="بدون مناسبت",
-                    font=calendar_font(8),
+                    font=calendar_font(9),
                     fill=colors["muted"],
                     anchor="e"
                 )
