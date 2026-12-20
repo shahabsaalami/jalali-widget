@@ -1065,7 +1065,7 @@ class CalendarWindow(QWidget):
             painter.drawLine(QPoint(int(x - 3), int(y - 3)), QPoint(int(x + 3), int(y + 3)))
             painter.drawLine(QPoint(int(x + 3), int(y - 3)), QPoint(int(x - 3), int(y + 3)))
         elif icon in ("left", "right"):
-            direction = -1 if icon == "left" else 1
+            direction = 1 if icon == "left" else -1
             painter.drawLine(QPoint(int(x + direction * 3), int(y - 5)), QPoint(int(x - direction * 3), int(y)))
             painter.drawLine(QPoint(int(x - direction * 3), int(y)), QPoint(int(x + direction * 3), int(y + 5)))
         elif icon == "gear":
