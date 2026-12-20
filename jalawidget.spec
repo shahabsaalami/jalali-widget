@@ -11,7 +11,7 @@ a = Analysis(
         ('assets/fonts/Vazirmatn-FD-Medium.ttf', 'assets/fonts'),
         ('assets/fonts/OFL.txt', 'assets/fonts'),
     ],
-    hiddenimports=['pystray._win32'],
+    hiddenimports=[],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
