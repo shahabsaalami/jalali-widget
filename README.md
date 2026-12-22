@@ -1,10 +1,10 @@
-# تقویم شمسی برای ویندوز | Jalali Widget
+# خیام‌نما | تقویم شمسی برای ویندوز
 
-**Jalali Widget** یک تقویم فارسی برای ویندوز ۱۰ و ۱۱ است. برنامه با یک ویجت شناور و جمع‌وجور روی دسکتاپ باز می‌شود؛ با دکمه‌ی گسترش، تقویم کامل WPF با جزئیات روز و مناسبت‌ها نمایش داده می‌شود.
+**خیام‌نما** یک تقویم فارسی برای ویندوز ۱۰ و ۱۱ است. برنامه با یک ویجت شناور و جمع‌وجور روی دسکتاپ باز می‌شود؛ با دکمه‌ی گسترش، تقویم کامل WPF با جزئیات روز و مناسبت‌ها نمایش داده می‌شود.
 
-![ویجت شناور تقویم شمسی روی دسکتاپ](assets/jalali-widget-desktop.png)
+![ویجت شناور خیام‌نما روی دسکتاپ](assets/jalali-widget-desktop.png)
 
-![نمای کامل تقویم شمسی ویندوز](assets/jalali-widget-windows-persian-calendar.png)
+![نمای کامل خیام‌نما](assets/jalali-widget-windows-persian-calendar.png)
 
 **[دانلود آخرین نسخه‌ی jalawidget.exe](https://github.com/shahabsaalami/jalali-widget/releases/latest/download/jalawidget.exe)** · [نسخه‌ها و تغییرات](https://github.com/shahabsaalami/jalali-widget/releases)
 

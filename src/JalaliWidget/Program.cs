@@ -50,8 +50,8 @@ namespace JalaliWidget
             catch (Exception exception)
             {
                 MessageBox.Show(
-                    "اجرای تقویم شمسی با خطا روبه‌رو شد.\n\n" + exception.Message,
-                    "تقویم شمسی",
+                    "اجرای خیام‌نما با خطا روبه‌رو شد.\n\n" + exception.Message,
+                    "خیام‌نما",
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
                 return 1;

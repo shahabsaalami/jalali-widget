@@ -46,10 +46,10 @@ namespace JalaliWidget
             _dateButton.Cursor = Cursors.Hand;
             _dateButton.Content = _dateText;
             _dateButton.Click += OnDateClicked;
-            AutomationProperties.SetName(_dateButton, "باز کردن تقویم شمسی");
+            AutomationProperties.SetName(_dateButton, "باز کردن خیام‌نما");
 
             _window = new Window();
-            _window.Title = "تقویم شمسی";
+            _window.Title = "خیام‌نما";
             _window.Width = OverlayWidth;
             _window.Height = 48;
             _window.WindowStyle = WindowStyle.None;
@@ -228,7 +228,7 @@ namespace JalaliWidget
                 _dateText.Text = day + Environment.NewLine + month + Environment.NewLine + year;
             }
 
-            AutomationProperties.SetName(_dateButton, "باز کردن تقویم شمسی، " + _dateText.Text);
+            AutomationProperties.SetName(_dateButton, "باز کردن خیام‌نما، " + _dateText.Text);
         }
 
         private static double GetDpiScale(IntPtr windowHandle)
