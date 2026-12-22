@@ -1,7 +1,7 @@
+.vs/
+bin/
+obj/
 __pycache__/
-*.py[cod]
-.venv/
-venv/
 build/
 dist/
 

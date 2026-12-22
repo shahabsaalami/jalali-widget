@@ -1,0 +1,313 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="تقویم شمسی"
+        Width="1220" Height="850" MinWidth="980" MinHeight="700"
+        WindowStartupLocation="CenterScreen"
+        FlowDirection="RightToLeft"
+        Background="#F3F6F9"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+  <Window.Resources>
+    <SolidColorBrush x:Key="PageBrush" Color="#F3F6F9" />
+    <SolidColorBrush x:Key="CardBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="InkBrush" Color="#182631" />
+    <SolidColorBrush x:Key="MutedBrush" Color="#74828E" />
+    <SolidColorBrush x:Key="AccentBrush" Color="#18796F" />
+    <SolidColorBrush x:Key="AccentPaleBrush" Color="#E8F3F0" />
+    <SolidColorBrush x:Key="LineBrush" Color="#E7EDF0" />
+    <SolidColorBrush x:Key="HolidayBrush" Color="#B74E5F" />
+    <SolidColorBrush x:Key="GoldBrush" Color="#D59C35" />
+
+    <Style x:Key="SoftButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="#F3F6F8" />
+      <Setter Property="Foreground" Value="#253640" />
+      <Setter Property="BorderBrush" Value="#E5EBEF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="11" SnapsToDevicePixels="True">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" RecognizesAccessKey="True" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#EAF2F1" />
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#D4E5E1" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#DCEBE7" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Surface" Property="Opacity" Value="0.55" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="AccentButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SoftButtonStyle}">
+      <Setter Property="Background" Value="#18796F" />
+      <Setter Property="Foreground" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#18796F" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Padding" Value="18,10" />
+    </Style>
+
+    <Style x:Key="DayButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource SoftButtonStyle}">
+      <Setter Property="Background" Value="#FFFFFF" />
+      <Setter Property="BorderBrush" Value="#EDF1F3" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Margin" Value="2" />
+      <Setter Property="Focusable" Value="True" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12" SnapsToDevicePixels="True">
+              <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#F1F7F5" />
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#C9DFD9" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#DFEEE9" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Surface" Property="Opacity" Value="0.7" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="PageRoot" Background="{StaticResource PageBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid x:Name="MainPage" Grid.RowSpan="3">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="34,24,34,10">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+        <Border Width="48" Height="48" CornerRadius="15" Background="#E4F2EF" VerticalAlignment="Center">
+          <Image x:Name="BrandImage" Width="32" Height="32" Stretch="Uniform" />
+        </Border>
+        <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="تقویم شمسی" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+          <TextBlock Text="روزها را دقیق و ساده دنبال کنید" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <Button x:Name="TodayButton" Content="امروز" Style="{StaticResource AccentButtonStyle}" Margin="0,0,10,0" />
+        <Button x:Name="SettingsButton" Content="تنظیمات" Style="{StaticResource SoftButtonStyle}" Padding="15,10" />
+      </StackPanel>
+    </Grid>
+
+    <Grid Grid.Row="1" Margin="34,16,34,20">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*" />
+        <ColumnDefinition Width="1*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0" Padding="24,20" CornerRadius="20" Background="#E8F3F0" BorderBrush="#D9E9E5" BorderThickness="1">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock x:Name="HeroWeekdayText" FontSize="13" FontWeight="Medium" Foreground="#4C776F" />
+            <TextBlock x:Name="HeroDateText" FontSize="27" FontWeight="SemiBold" Foreground="#17352F" Margin="0,5,0,0" />
+            <TextBlock x:Name="HeroGregorianText" FontSize="12" Foreground="#62817A" Margin="0,5,0,0" />
+          </StackPanel>
+          <Border Grid.Column="1" Width="58" Height="58" CornerRadius="18" Background="#D7EAE5" VerticalAlignment="Center">
+            <TextBlock Text="◷" FontSize="27" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          </Border>
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Padding="22,18" CornerRadius="20" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="18,0,0,0">
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="ماه جاری" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+          <TextBlock x:Name="CurrentMonthSummaryText" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" Margin="0,5,0,0" />
+          <TextBlock x:Name="MonthRangeText" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="2" Margin="34,0,34,30">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="1.9*" />
+        <ColumnDefinition Width="1*" />
+      </Grid.ColumnDefinitions>
+
+      <Border Grid.Column="0" Padding="22" CornerRadius="20" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Button x:Name="PreviousMonthButton" Content="‹" Width="38" Height="38" Style="{StaticResource SoftButtonStyle}" FontSize="20" ToolTip="ماه قبل" Margin="0,0,7,0" />
+              <Button x:Name="MonthYearButton" Style="{StaticResource SoftButtonStyle}" Background="Transparent" BorderThickness="0" Padding="13,7" FontSize="19" FontWeight="SemiBold" Cursor="Hand">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="MonthNameText" Foreground="{StaticResource InkBrush}" />
+                  <TextBlock Text=" " />
+                  <TextBlock x:Name="YearNumberText" Foreground="{StaticResource AccentBrush}" />
+                  <TextBlock Text="  ⌄" FontSize="15" Foreground="{StaticResource MutedBrush}" />
+                </StackPanel>
+              </Button>
+              <Button x:Name="NextMonthButton" Content="›" Width="38" Height="38" Style="{StaticResource SoftButtonStyle}" FontSize="20" ToolTip="ماه بعد" Margin="7,0,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <Border Width="9" Height="9" CornerRadius="5" Background="{StaticResource GoldBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="امروز" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="6,0,12,0" />
+              <Border Width="9" Height="9" CornerRadius="5" Background="{StaticResource HolidayBrush}" VerticalAlignment="Center" />
+              <TextBlock Text="تعطیل" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0" />
+            </StackPanel>
+          </Grid>
+
+          <Grid Grid.Row="1" Margin="0,18,0,7" FlowDirection="RightToLeft">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="شنبه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+            <TextBlock Grid.Column="1" Text="یکشنبه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+            <TextBlock Grid.Column="2" Text="دوشنبه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+            <TextBlock Grid.Column="3" Text="سه‌شنبه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+            <TextBlock Grid.Column="4" Text="چهارشنبه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+            <TextBlock Grid.Column="5" Text="پنجشنبه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+            <TextBlock Grid.Column="6" Text="جمعه" HorizontalAlignment="Center" Foreground="{StaticResource MutedBrush}" FontSize="12" />
+          </Grid>
+
+          <Grid x:Name="DaysGrid" Grid.Row="2" FlowDirection="RightToLeft" />
+        </Grid>
+      </Border>
+
+      <StackPanel Grid.Column="1" Margin="18,0,0,0">
+        <Border Padding="22" CornerRadius="20" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+          <StackPanel>
+            <TextBlock Text="جزئیات روز" FontSize="12" Foreground="{StaticResource MutedBrush}" />
+            <TextBlock x:Name="SelectedDateTitleText" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" Margin="0,8,0,0" />
+            <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,15,0,13" />
+            <TextBlock x:Name="SelectedGregorianText" FontSize="13" Foreground="{StaticResource MutedBrush}" />
+            <TextBlock x:Name="SelectedHijriText" FontSize="13" Foreground="{StaticResource MutedBrush}" Margin="0,7,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Padding="22" CornerRadius="20" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,18,0,0">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+              <TextBlock Text="مناسبت‌ها" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+              <TextBlock x:Name="EventCountText" Grid.Column="1" FontSize="12" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+            </Grid>
+            <StackPanel x:Name="EventsPanel" Margin="0,13,0,0" />
+          </StackPanel>
+        </Border>
+
+        <Border Padding="18,14" CornerRadius="16" Background="#EDF3F7" Margin="0,18,0,0">
+          <TextBlock Text="مناسبت‌ها از داده‌های محلی برنامه خوانده می‌شوند." FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" />
+        </Border>
+      </StackPanel>
+    </Grid>
+
+    </Grid>
+
+    <Grid x:Name="SettingsPage" Grid.RowSpan="3" Background="{StaticResource PageBrush}" Visibility="Collapsed">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+      </Grid.RowDefinitions>
+
+      <Grid Grid.Row="0" Margin="34,24,34,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <StackPanel VerticalAlignment="Center">
+          <TextBlock Text="تنظیمات" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+          <TextBlock Text="ظاهر و رفتار تقویم را مطابق سلیقه‌تان تنظیم کنید" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,2,0,0" />
+        </StackPanel>
+        <Button x:Name="SettingsBackButton" Grid.Column="1" Content="بازگشت به تقویم" Style="{StaticResource SoftButtonStyle}" Padding="16,10" />
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Width="720" HorizontalAlignment="Center" Margin="34,20,34,48">
+          <TextBlock Text="تنظیمات تقویم" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+          <TextBlock Text="تغییرات به‌صورت خودکار ذخیره می‌شوند." FontSize="14" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,20" />
+
+          <Border Padding="24,21" CornerRadius="18" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,0,0,14">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="نمایش روزهای میلادی" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                <TextBlock Text="شماره‌ی میلادی هر روز را زیر تاریخ شمسی در تقویم نشان بده." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+              </StackPanel>
+              <CheckBox x:Name="GregorianToggle" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0" AutomationProperties.Name="نمایش روزهای میلادی" />
+            </Grid>
+          </Border>
+
+          <Border Padding="24,21" CornerRadius="18" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="اجرا با شروع ویندوز" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                <TextBlock Text="برنامه بعد از ورود به حساب ویندوز به‌طور خودکار باز شود." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+              </StackPanel>
+              <CheckBox x:Name="AutoStartToggle" Grid.Column="1" VerticalAlignment="Center" Margin="18,0,0,0" AutomationProperties.Name="اجرا با شروع ویندوز" />
+            </Grid>
+          </Border>
+
+          <Border Padding="20,16" CornerRadius="16" Background="{StaticResource AccentPaleBrush}" Margin="0,18,0,0">
+            <TextBlock Text="فونت فارسی برنامه همراه فایل اجرایی ارائه می‌شود و بدون دانلود جداگانه بارگذاری خواهد شد." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+
+    <Grid x:Name="YearPickerLayer" Grid.RowSpan="3" Visibility="Collapsed" Background="#7F0B1821" Panel.ZIndex="20">
+      <Border x:Name="YearPickerCard" Width="430" Padding="24" CornerRadius="22" Background="{StaticResource CardBrush}" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel>
+          <Grid>
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="انتخاب سال" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+              <TextBlock x:Name="YearPickerRangeText" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,4,0,0" />
+            </StackPanel>
+            <Button x:Name="CloseYearPickerButton" Grid.Column="1" Content="×" Width="36" Height="36" Style="{StaticResource SoftButtonStyle}" FontSize="19" Foreground="{StaticResource MutedBrush}" />
+          </Grid>
+          <Grid x:Name="YearPickerGrid" Margin="0,16,0,0" />
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>

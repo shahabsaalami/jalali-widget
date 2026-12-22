@@ -1,4 +1,0 @@
-jdatetime>=5.2,<6
-PyInstaller>=6.13,<7
-PySide6-Essentials>=6.8,<7
-

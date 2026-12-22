@@ -2,42 +2,42 @@
 
 ## Project Structure & Module Organization
 
-The application is a compact Windows desktop widget. `jalawidget.py` contains the complete Tkinter interface, Jalali date formatting, window movement, and shutdown behavior. `jalawidget.spec` is the PyInstaller configuration used to create the executable. Treat `build/` as temporary PyInstaller output and `dist/jalawidget.exe` as the packaged artifact; do not edit either by hand. There is currently no dedicated test directory or asset directory.
+This is a Windows desktop calendar built with C# and WPF. `src/JalaliWidget/MainWindow.xaml` defines the interface and `MainWindowController.cs` connects the controls to user actions. `CalendarEngine.cs` converts Gregorian dates to the Persian calendar, and `CalendarEventCatalog.cs` loads the bundled event catalog. `build.ps1` compiles and packages the single-file executable. Keep the existing event JSON and licensed font assets intact.
 
 ## Setup, Run, and Build Commands
 
-Use Python 3 on Windows. Tkinter and `ctypes` come from the standard library; install the external runtime and packaging dependencies with:
+Use Windows PowerShell on Windows 10 or 11 with .NET Framework 4.8 and its C# compiler available.
+
+Build the release-style executable:
 
 ```powershell
-python -m pip install jdatetime pyinstaller
+.\build.ps1
 ```
 
-Run the widget directly during development:
+Run the app:
 
 ```powershell
-python .\jalawidget.py
+.\dist\jalawidget.exe
 ```
 
-Build the windowed executable using the checked-in specification:
+Build a separate preview without replacing the release output:
 
 ```powershell
-python -m PyInstaller --clean .\jalawidget.spec
+.\build.ps1 -OutputDirectory .\build\preview
 ```
-
-The finished binary is written to `dist\jalawidget.exe`. For a quick syntax check, run `python -m compileall .\jalawidget.py`.
 
 ## Coding Style & Naming Conventions
 
-Follow PEP 8 with four-space indentation. Use `snake_case` for functions, methods, variables, and dictionaries; use `PascalCase` for classes such as `PersianDateWidget`; reserve uppercase names for constants. Keep Persian display text in UTF-8 and preserve the existing right-to-left wording. Prefer small methods for UI actions and keep widget styling values near widget construction. New imports should be explicit and grouped with standard-library imports before third-party imports.
+Use four-space indentation. Use `PascalCase` for classes, methods, and properties, and `_camelCase` for private fields. Keep Persian text in UTF-8. Prefer small event handlers and keep calendar conversion and event parsing outside the window controller. The project targets C# 5 for compatibility with the compiler available on Windows.
 
-## Testing Guidelines
+## Verification
 
-No automated test framework is configured. Before submitting a change, run the syntax check and launch the widget manually. Verify the Persian date, font fallback, bottom-right placement, drag behavior, right-click close action, and DPI scaling on Windows. If adding tests, place them in `tests/`, name files `test_*.py`, and use `pytest`.
+There is no automated test framework. For UI or date changes, build and launch the app on Windows. Check Persian date conversion, month navigation, year selection, event display, settings, font rendering, keyboard and mouse behavior, and scaling at common Windows DPI settings. Report build verification separately from interactive or multi-monitor verification.
 
-## Commit & Pull Request Guidelines
+## Commit and Pull Request Guidelines
 
-Git history is not included in this checkout, so no repository-specific commit convention can be inferred. Use short, imperative subjects such as `Fix widget placement on scaled displays`. Keep commits focused. Pull requests should explain the user-visible change, list manual verification performed, and include a screenshot for visual or layout changes. Link any relevant issue and call out new dependencies or packaging changes.
+Use short, imperative commit subjects. Keep changes focused. Pull requests should explain the visible change and list the build and manual checks performed. Include a current screenshot when changing the interface.
 
-## Generated Files & Configuration
+## Generated Files and Configuration
 
-Do not commit routine changes under `build/`. Rebuild `dist/jalawidget.exe` only when a release artifact is intentionally required. Never add local virtual environments, caches, or machine-specific font files.
+Do not commit routine output under `build/` or `dist/`. Keep local settings and machine-specific files out of the repository. Do not remove unrelated user files, including untracked calendar data.
