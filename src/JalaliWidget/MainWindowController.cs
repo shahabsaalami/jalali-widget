@@ -52,6 +52,7 @@ namespace JalaliWidget
         private readonly Button _closeYearPickerButton;
         private readonly Image _brandImage;
         private DesktopWidgetController _widgetController;
+        private TaskbarDateController _taskbarDateController;
 
         private DateTime _today;
         private DateTime _selectedDate;
@@ -134,6 +135,12 @@ namespace JalaliWidget
             _widgetController = widgetController;
         }
 
+        internal void AttachTaskbarDateController(TaskbarDateController taskbarDateController)
+        {
+            _taskbarDateController = taskbarDateController;
+            _taskbarDateController.UpdateDate(_today);
+        }
+
         internal void ShowCalendar(DateTime date)
         {
             _today = DateTime.Today;
@@ -170,6 +177,12 @@ namespace JalaliWidget
             _yearPickerLayer.Visibility = Visibility.Collapsed;
             _window.Hide();
             _widgetController.Show(_selectedDate);
+        }
+
+        internal void ShowTodayWidget()
+        {
+            _selectedDate = DateTime.Today;
+            ShowWidgetView();
         }
 
         private T Find<T>(string name) where T : class
@@ -289,6 +302,10 @@ namespace JalaliWidget
         private void OnClockTick(object sender, EventArgs e)
         {
             DateTime currentDate = DateTime.Today;
+            if (_taskbarDateController != null)
+            {
+                _taskbarDateController.UpdateDate(currentDate);
+            }
             if (currentDate == _today)
             {
                 return;

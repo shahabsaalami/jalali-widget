@@ -36,6 +36,7 @@ $sourceFiles = @(
     (Join-Path $projectDirectory 'Program.cs'),
     (Join-Path $projectDirectory 'MainWindowController.cs'),
     (Join-Path $projectDirectory 'DesktopWidgetController.cs'),
+    (Join-Path $projectDirectory 'TaskbarDateController.cs'),
     (Join-Path $projectDirectory 'CalendarEngine.cs'),
     (Join-Path $projectDirectory 'CalendarEventCatalog.cs')
 )
@@ -50,6 +51,8 @@ $compilerArguments = @(
     '/reference:System.dll',
     '/reference:System.Core.dll',
     '/reference:System.Web.Extensions.dll',
+    ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\UIAutomationClient\$gacVersion\UIAutomationClient.dll")),
+    ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\UIAutomationTypes\$gacVersion\UIAutomationTypes.dll")),
     ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\System.Xaml\v4.0_4.0.0.0__b77a5c561934e089\System.Xaml.dll")),
     ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\WindowsBase\$gacVersion\WindowsBase.dll")),
     ("/reference:" + (Join-Path $gacRoot "GAC_64\PresentationCore\$gacVersion\PresentationCore.dll")),

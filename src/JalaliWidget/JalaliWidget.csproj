@@ -22,6 +22,8 @@
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="UIAutomationClient" />
+    <Reference Include="UIAutomationTypes" />
     <Reference Include="System.Xaml" />
     <Reference Include="WindowsBase" />
     <Reference Include="PresentationCore" />
@@ -31,6 +33,7 @@
     <Compile Include="Program.cs" />
     <Compile Include="MainWindowController.cs" />
     <Compile Include="DesktopWidgetController.cs" />
+    <Compile Include="TaskbarDateController.cs" />
     <Compile Include="CalendarEngine.cs" />
     <Compile Include="CalendarEventCatalog.cs" />
     <EmbeddedResource Include="MainWindow.xaml">

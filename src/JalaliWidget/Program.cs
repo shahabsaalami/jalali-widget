@@ -21,6 +21,9 @@ namespace JalaliWidget
                 Window widgetWindow = LoadWindow("JalaliWidget.DesktopWidget.xaml");
                 DesktopWidgetController widgetController = new DesktopWidgetController(widgetWindow, mainController);
                 mainController.AttachWidgetController(widgetController);
+                TaskbarDateController taskbarDateController = new TaskbarDateController(mainController, mainController.FontFamily);
+                mainController.AttachTaskbarDateController(taskbarDateController);
+                taskbarDateController.Show();
                 application.MainWindow = widgetWindow;
 
                 bool isShuttingDown = false;
