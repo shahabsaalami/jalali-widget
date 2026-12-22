@@ -41,8 +41,8 @@
     <EmbeddedResource Include="..\..\assets\khayyam-icon.png">
       <LogicalName>Assets/khayyam-icon.png</LogicalName>
     </EmbeddedResource>
-    <EmbeddedResource Include="..\..\assets\fonts\Vazirmatn-FD-Medium.ttf">
-      <LogicalName>Assets/Fonts/Vazirmatn-FD-Medium.ttf</LogicalName>
+    <EmbeddedResource Include="..\..\assets\fonts\Vazirmatn-Regular.ttf">
+      <LogicalName>Assets/Fonts/Vazirmatn-Regular.ttf</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="..\..\assets\fonts\OFL.txt">
       <LogicalName>Assets/Fonts/OFL.txt</LogicalName>

@@ -14,7 +14,7 @@ $manifestPath = Join-Path $projectDirectory 'app.manifest'
 $iconPath = Join-Path $repoRoot 'assets\khayyam-icon.ico'
 $calendarDataPath = Join-Path $repoRoot 'iran-calendar-events.json'
 $brandImagePath = Join-Path $repoRoot 'assets\khayyam-icon.png'
-$fontPath = Join-Path $repoRoot 'assets\fonts\Vazirmatn-FD-Medium.ttf'
+$fontPath = Join-Path $repoRoot 'assets\fonts\Vazirmatn-Regular.ttf'
 $fontLicensePath = Join-Path $repoRoot 'assets\fonts\OFL.txt'
 $stagedExecutable = Join-Path $buildDirectory 'jalawidget.exe'
 
@@ -55,7 +55,7 @@ $compilerArguments = @(
     "/resource:$mainXaml,JalaliWidget.MainWindow.xaml",
     "/resource:$calendarDataPath,iran-calendar-events.json",
     "/resource:$brandImagePath,Assets/khayyam-icon.png",
-    "/resource:$fontPath,Assets/Fonts/Vazirmatn-FD-Medium.ttf",
+    "/resource:$fontPath,Assets/Fonts/Vazirmatn-Regular.ttf",
     "/resource:$fontLicensePath,Assets/Fonts/OFL.txt",
     "/win32manifest:$manifestPath",
     "/win32icon:$iconPath"

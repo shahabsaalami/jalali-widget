@@ -134,11 +134,11 @@ namespace JalaliWidget
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "JalaliWidget",
                     "Fonts");
-                string fontPath = Path.Combine(fontDirectory, "Vazirmatn-FD-Medium.ttf");
+                string fontPath = Path.Combine(fontDirectory, "Vazirmatn-Regular.ttf");
                 if (!File.Exists(fontPath))
                 {
                     Directory.CreateDirectory(fontDirectory);
-                    using (Stream fontStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Assets/Fonts/Vazirmatn-FD-Medium.ttf"))
+                    using (Stream fontStream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Assets/Fonts/Vazirmatn-Regular.ttf"))
                     {
                         if (fontStream == null)
                         {
