@@ -10,6 +10,7 @@ $compiler = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 $gacVersion = 'v4.0_4.0.0.0__31bf3856ad364e35'
 $gacRoot = Join-Path $env:WINDIR 'Microsoft.NET\assembly'
 $mainXaml = Join-Path $projectDirectory 'MainWindow.xaml'
+$widgetXaml = Join-Path $projectDirectory 'DesktopWidget.xaml'
 $manifestPath = Join-Path $projectDirectory 'app.manifest'
 $iconPath = Join-Path $repoRoot 'assets\khayyam-icon.ico'
 $calendarDataPath = Join-Path $repoRoot 'iran-calendar-events.json'
@@ -34,6 +35,7 @@ New-Item -ItemType Directory -Force -Path $buildDirectory | Out-Null
 $sourceFiles = @(
     (Join-Path $projectDirectory 'Program.cs'),
     (Join-Path $projectDirectory 'MainWindowController.cs'),
+    (Join-Path $projectDirectory 'DesktopWidgetController.cs'),
     (Join-Path $projectDirectory 'CalendarEngine.cs'),
     (Join-Path $projectDirectory 'CalendarEventCatalog.cs')
 )
@@ -53,6 +55,7 @@ $compilerArguments = @(
     ("/reference:" + (Join-Path $gacRoot "GAC_64\PresentationCore\$gacVersion\PresentationCore.dll")),
     ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\PresentationFramework\$gacVersion\PresentationFramework.dll")),
     "/resource:$mainXaml,JalaliWidget.MainWindow.xaml",
+    "/resource:$widgetXaml,JalaliWidget.DesktopWidget.xaml",
     "/resource:$calendarDataPath,iran-calendar-events.json",
     "/resource:$brandImagePath,Assets/khayyam-icon.png",
     "/resource:$fontPath,Assets/Fonts/Vazirmatn-Regular.ttf",

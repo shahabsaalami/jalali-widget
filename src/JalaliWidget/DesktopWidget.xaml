@@ -1,0 +1,169 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="تقویم شمسی"
+        Width="376" Height="438"
+        WindowStartupLocation="Manual"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Topmost="True"
+        AllowsTransparency="True"
+        Background="Transparent"
+        FlowDirection="RightToLeft"
+        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextRenderingMode="ClearType">
+  <Window.Resources>
+    <SolidColorBrush x:Key="WidgetInkBrush" Color="#182631" />
+    <SolidColorBrush x:Key="WidgetMutedBrush" Color="#74828E" />
+    <SolidColorBrush x:Key="WidgetAccentBrush" Color="#18796F" />
+
+    <Style x:Key="WidgetControlButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Background" Value="#F3F6F8" />
+      <Setter Property="Foreground" Value="#42535D" />
+      <Setter Property="BorderBrush" Value="#E5EBEF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#EAF2F1" />
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#D4E5E1" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#DCEBE7" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="WidgetDayButtonStyle" TargetType="{x:Type Button}">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{StaticResource WidgetInkBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Margin" Value="1" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="{x:Type Button}">
+            <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="9">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#EDF5F2" />
+                <Setter TargetName="Surface" Property="BorderBrush" Value="#D9E9E5" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Surface" Property="Background" Value="#DFEEE9" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid Margin="10">
+    <Border Padding="17" CornerRadius="23" Background="#FFFFFF" BorderBrush="#E7EDF0" BorderThickness="1">
+      <Border.Effect>
+        <DropShadowEffect BlurRadius="24" ShadowDepth="5" Opacity="0.16" Color="#263844" />
+      </Border.Effect>
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+          <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="1,0,1,13">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <StackPanel x:Name="WidgetDragRegion" Orientation="Horizontal" VerticalAlignment="Center" Cursor="SizeAll">
+            <Border Width="36" Height="36" CornerRadius="12" Background="#E4F2EF">
+              <Image x:Name="WidgetBrandImage" Width="25" Height="25" Stretch="Uniform" />
+            </Border>
+            <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+              <TextBlock Text="تقویم شمسی" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource WidgetInkBrush}" />
+              <TextBlock Text="نمای سریع روز و ماه" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" Margin="0,1,0,0" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button x:Name="ExpandWidgetButton" Content="⤢" Style="{StaticResource WidgetControlButtonStyle}" FontSize="17" ToolTip="باز کردن تقویم کامل" AutomationProperties.Name="باز کردن تقویم کامل" />
+            <Button x:Name="CloseWidgetButton" Content="×" Style="{StaticResource WidgetControlButtonStyle}" FontSize="19" Margin="7,0,0,0" ToolTip="بستن ویجت" AutomationProperties.Name="بستن ویجت" />
+          </StackPanel>
+        </Grid>
+
+        <Border Grid.Row="1" Padding="14,11" CornerRadius="15" Background="#EAF4F1" BorderBrush="#DCEBE7" BorderThickness="1" Margin="0,0,0,12">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock x:Name="WidgetWeekdayText" FontSize="11" Foreground="#4C776F" />
+              <TextBlock x:Name="WidgetDateText" FontSize="19" FontWeight="SemiBold" Foreground="#17352F" Margin="0,2,0,0" />
+              <TextBlock x:Name="WidgetGregorianText" FontSize="10" Foreground="#62817A" Margin="0,2,0,0" />
+            </StackPanel>
+            <Button x:Name="WidgetTodayButton" Grid.Column="1" Content="امروز" Style="{StaticResource WidgetControlButtonStyle}" Width="54" Height="29" FontSize="10" Foreground="{StaticResource WidgetAccentBrush}" Padding="6,0" VerticalAlignment="Center" />
+          </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="1,0,1,5">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <Button x:Name="WidgetPreviousMonthButton" Content="‹" Style="{StaticResource WidgetControlButtonStyle}" Width="28" Height="27" Background="Transparent" BorderBrush="Transparent" Foreground="{StaticResource WidgetMutedBrush}" FontSize="20" Cursor="Hand" ToolTip="ماه قبل" AutomationProperties.Name="ماه قبل" />
+          <TextBlock x:Name="WidgetMonthText" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource WidgetInkBrush}" />
+          <Button x:Name="WidgetNextMonthButton" Grid.Column="2" Content="›" Style="{StaticResource WidgetControlButtonStyle}" Width="28" Height="27" Background="Transparent" BorderBrush="Transparent" Foreground="{StaticResource WidgetMutedBrush}" FontSize="20" Cursor="Hand" ToolTip="ماه بعد" AutomationProperties.Name="ماه بعد" />
+        </Grid>
+
+        <Grid Grid.Row="3" Margin="0,0,0,7">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="22" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Grid Grid.Row="0" FlowDirection="RightToLeft">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+              <ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="ش" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" />
+            <TextBlock Grid.Column="1" Text="ی" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" />
+            <TextBlock Grid.Column="2" Text="د" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" />
+            <TextBlock Grid.Column="3" Text="س" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" />
+            <TextBlock Grid.Column="4" Text="چ" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" />
+            <TextBlock Grid.Column="5" Text="پ" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="{StaticResource WidgetMutedBrush}" />
+            <TextBlock Grid.Column="6" Text="ج" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="10" Foreground="#B74E5F" />
+          </Grid>
+          <Grid x:Name="WidgetDaysGrid" Grid.Row="1" FlowDirection="RightToLeft" />
+        </Grid>
+
+        <Grid Grid.Row="4" Margin="1,1,1,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="برای جزئیات بیشتر، تقویم کامل را باز کنید" FontSize="9" Foreground="{StaticResource WidgetMutedBrush}" VerticalAlignment="Center" />
+          <Ellipse Grid.Column="1" Width="6" Height="6" Fill="#D59C35" VerticalAlignment="Center" Margin="7,0,0,0" />
+        </Grid>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

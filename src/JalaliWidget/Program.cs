@@ -13,25 +13,36 @@ namespace JalaliWidget
         {
             try
             {
-                string resourceName = "JalaliWidget.MainWindow.xaml";
-                Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
-                if (stream == null)
-                {
-                    throw new FileNotFoundException("رابط برنامه پیدا نشد.", resourceName);
-                }
-
-                Window window;
-                using (stream)
-                using (StreamReader reader = new StreamReader(stream))
-                {
-                    window = (Window)XamlReader.Parse(reader.ReadToEnd());
-                }
-
-                new MainWindowController(window);
                 Application application = new Application();
-                application.ShutdownMode = ShutdownMode.OnMainWindowClose;
-                application.MainWindow = window;
-                return application.Run(window);
+                application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+                Window mainWindow = LoadWindow("JalaliWidget.MainWindow.xaml");
+                MainWindowController mainController = new MainWindowController(mainWindow);
+                Window widgetWindow = LoadWindow("JalaliWidget.DesktopWidget.xaml");
+                DesktopWidgetController widgetController = new DesktopWidgetController(widgetWindow, mainController);
+                mainController.AttachWidgetController(widgetController);
+                application.MainWindow = widgetWindow;
+
+                bool isShuttingDown = false;
+                mainWindow.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
+                {
+                    if (!isShuttingDown)
+                    {
+                        e.Cancel = true;
+                        mainController.ShowWidgetView();
+                    }
+                };
+                widgetWindow.Closing += delegate(object sender, System.ComponentModel.CancelEventArgs e)
+                {
+                    if (!isShuttingDown)
+                    {
+                        e.Cancel = true;
+                        isShuttingDown = true;
+                        application.Shutdown();
+                    }
+                };
+
+                return application.Run(widgetWindow);
             }
             catch (Exception exception)
             {
@@ -41,6 +52,21 @@ namespace JalaliWidget
                     MessageBoxButton.OK,
                     MessageBoxImage.Error);
                 return 1;
+            }
+        }
+
+        private static Window LoadWindow(string resourceName)
+        {
+            Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName);
+            if (stream == null)
+            {
+                throw new FileNotFoundException("رابط برنامه پیدا نشد.", resourceName);
+            }
+
+            using (stream)
+            using (StreamReader reader = new StreamReader(stream))
+            {
+                return (Window)XamlReader.Parse(reader.ReadToEnd());
             }
         }
     }

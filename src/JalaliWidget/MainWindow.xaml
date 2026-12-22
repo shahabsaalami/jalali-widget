@@ -116,6 +116,7 @@
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
         <Button x:Name="TodayButton" Content="امروز" Style="{StaticResource AccentButtonStyle}" Margin="0,0,10,0" />
+        <Button x:Name="WidgetModeButton" Content="نمای ویجت" Style="{StaticResource SoftButtonStyle}" Padding="15,10" Margin="0,0,10,0" />
         <Button x:Name="SettingsButton" Content="تنظیمات" Style="{StaticResource SoftButtonStyle}" Padding="15,10" />
       </StackPanel>
     </Grid>

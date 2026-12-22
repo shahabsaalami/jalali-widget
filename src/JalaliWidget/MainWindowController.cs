@@ -45,11 +45,13 @@ namespace JalaliWidget
         private readonly Button _previousMonthButton;
         private readonly Button _nextMonthButton;
         private readonly Button _todayButton;
+        private readonly Button _widgetModeButton;
         private readonly Button _monthYearButton;
         private readonly Button _settingsButton;
         private readonly Button _settingsBackButton;
         private readonly Button _closeYearPickerButton;
         private readonly Image _brandImage;
+        private DesktopWidgetController _widgetController;
 
         private DateTime _today;
         private DateTime _selectedDate;
@@ -91,6 +93,7 @@ namespace JalaliWidget
             _previousMonthButton = Find<Button>("PreviousMonthButton");
             _nextMonthButton = Find<Button>("NextMonthButton");
             _todayButton = Find<Button>("TodayButton");
+            _widgetModeButton = Find<Button>("WidgetModeButton");
             _monthYearButton = Find<Button>("MonthYearButton");
             _settingsButton = Find<Button>("SettingsButton");
             _settingsBackButton = Find<Button>("SettingsBackButton");
@@ -114,6 +117,59 @@ namespace JalaliWidget
             _midnightTimer.Interval = TimeSpan.FromMinutes(1);
             _midnightTimer.Tick += OnClockTick;
             _midnightTimer.Start();
+        }
+
+        internal CalendarEventCatalog EventCatalog
+        {
+            get { return _eventCatalog; }
+        }
+
+        internal FontFamily FontFamily
+        {
+            get { return _window.FontFamily; }
+        }
+
+        internal void AttachWidgetController(DesktopWidgetController widgetController)
+        {
+            _widgetController = widgetController;
+        }
+
+        internal void ShowCalendar(DateTime date)
+        {
+            _today = DateTime.Today;
+            _selectedDate = date.Date;
+            JalaliDate selected = CalendarEngine.FromGregorian(_selectedDate);
+            _displayYear = selected.Year;
+            _displayMonth = selected.Month;
+            _yearPickerLayer.Visibility = Visibility.Collapsed;
+            _settingsPage.Visibility = Visibility.Collapsed;
+            _mainPage.Visibility = Visibility.Visible;
+            _window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            _window.WindowState = WindowState.Normal;
+            _window.Topmost = false;
+            _window.ShowInTaskbar = true;
+            RenderAll();
+            _window.Show();
+            _window.Activate();
+        }
+
+        private void OnWidgetModeClicked(object sender, RoutedEventArgs e)
+        {
+            ShowWidgetView();
+        }
+
+        internal void ShowWidgetView()
+        {
+            if (_widgetController == null)
+            {
+                return;
+            }
+
+            _mainPage.Visibility = Visibility.Visible;
+            _settingsPage.Visibility = Visibility.Collapsed;
+            _yearPickerLayer.Visibility = Visibility.Collapsed;
+            _window.Hide();
+            _widgetController.Show(_selectedDate);
         }
 
         private T Find<T>(string name) where T : class
@@ -215,6 +271,7 @@ namespace JalaliWidget
         private void AttachEvents()
         {
             _todayButton.Click += OnTodayClicked;
+            _widgetModeButton.Click += OnWidgetModeClicked;
             _previousMonthButton.Click += OnPreviousMonthClicked;
             _nextMonthButton.Click += OnNextMonthClicked;
             _monthYearButton.Click += OnYearPickerOpened;
