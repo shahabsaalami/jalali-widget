@@ -30,6 +30,14 @@ namespace JalaliWidget
         private readonly Border _yearPickerCard;
         private readonly CheckBox _gregorianToggle;
         private readonly CheckBox _autoStartToggle;
+        private readonly RadioButton _taskbarDateDayOption;
+        private readonly RadioButton _taskbarDateMonthOption;
+        private readonly RadioButton _taskbarDateDayMonthOption;
+        private readonly RadioButton _taskbarDateFullOption;
+        private readonly TextBlock _taskbarDateDayPreviewText;
+        private readonly TextBlock _taskbarDateMonthPreviewText;
+        private readonly TextBlock _taskbarDateDayMonthPreviewText;
+        private readonly TextBlock _taskbarDateFullPreviewText;
         private readonly TextBlock _monthNameText;
         private readonly TextBlock _yearNumberText;
         private readonly TextBlock _heroWeekdayText;
@@ -60,6 +68,7 @@ namespace JalaliWidget
         private int _displayMonth;
         private bool _showGregorianDays;
         private bool _isUpdatingSettings;
+        private string _taskbarDateFormat = "full";
 
         public MainWindowController(Window window)
         {
@@ -79,6 +88,14 @@ namespace JalaliWidget
             _yearPickerCard = Find<Border>("YearPickerCard");
             _gregorianToggle = Find<CheckBox>("GregorianToggle");
             _autoStartToggle = Find<CheckBox>("AutoStartToggle");
+            _taskbarDateDayOption = Find<RadioButton>("TaskbarDateDayOption");
+            _taskbarDateMonthOption = Find<RadioButton>("TaskbarDateMonthOption");
+            _taskbarDateDayMonthOption = Find<RadioButton>("TaskbarDateDayMonthOption");
+            _taskbarDateFullOption = Find<RadioButton>("TaskbarDateFullOption");
+            _taskbarDateDayPreviewText = Find<TextBlock>("TaskbarDateDayPreview");
+            _taskbarDateMonthPreviewText = Find<TextBlock>("TaskbarDateMonthPreview");
+            _taskbarDateDayMonthPreviewText = Find<TextBlock>("TaskbarDateDayMonthPreview");
+            _taskbarDateFullPreviewText = Find<TextBlock>("TaskbarDateFullPreview");
             _monthNameText = Find<TextBlock>("MonthNameText");
             _yearNumberText = Find<TextBlock>("YearNumberText");
             _heroWeekdayText = Find<TextBlock>("HeroWeekdayText");
@@ -138,6 +155,7 @@ namespace JalaliWidget
         internal void AttachTaskbarDateController(TaskbarDateController taskbarDateController)
         {
             _taskbarDateController = taskbarDateController;
+            _taskbarDateController.SetFormat(_taskbarDateFormat);
             _taskbarDateController.UpdateDate(_today);
         }
 
@@ -275,9 +293,14 @@ namespace JalaliWidget
             }
 
             _showGregorianDays = settings.ShowGregorianDays;
+            _taskbarDateFormat = NormalizeTaskbarDateFormat(settings.TaskbarDateFormat);
             _isUpdatingSettings = true;
             _gregorianToggle.IsChecked = _showGregorianDays;
             _autoStartToggle.IsChecked = IsAutoStartEnabled();
+            _taskbarDateDayOption.IsChecked = _taskbarDateFormat == "day";
+            _taskbarDateMonthOption.IsChecked = _taskbarDateFormat == "month";
+            _taskbarDateDayMonthOption.IsChecked = _taskbarDateFormat == "day-month";
+            _taskbarDateFullOption.IsChecked = _taskbarDateFormat == "full";
             _isUpdatingSettings = false;
         }
 
@@ -293,6 +316,10 @@ namespace JalaliWidget
             _closeYearPickerButton.Click += OnYearPickerDismissed;
             _gregorianToggle.Checked += OnGregorianToggleChanged;
             _gregorianToggle.Unchecked += OnGregorianToggleChanged;
+            _taskbarDateDayOption.Checked += OnTaskbarDateFormatChanged;
+            _taskbarDateMonthOption.Checked += OnTaskbarDateFormatChanged;
+            _taskbarDateDayMonthOption.Checked += OnTaskbarDateFormatChanged;
+            _taskbarDateFullOption.Checked += OnTaskbarDateFormatChanged;
             _autoStartToggle.Checked += OnAutoStartToggleChanged;
             _autoStartToggle.Unchecked += OnAutoStartToggleChanged;
             _yearPickerLayer.MouseLeftButtonDown += OnYearPickerBackdropClicked;
@@ -472,6 +499,38 @@ namespace JalaliWidget
             RenderCalendar();
         }
 
+        private void OnTaskbarDateFormatChanged(object sender, RoutedEventArgs e)
+        {
+            if (_isUpdatingSettings)
+            {
+                return;
+            }
+
+            RadioButton option = sender as RadioButton;
+            if (option == null || option.IsChecked != true)
+            {
+                return;
+            }
+
+            string format = Convert.ToString(option.Tag, CultureInfo.InvariantCulture);
+            _taskbarDateFormat = NormalizeTaskbarDateFormat(format);
+            if (_taskbarDateController != null)
+            {
+                _taskbarDateController.SetFormat(_taskbarDateFormat);
+            }
+            SaveSettings();
+        }
+
+        private static string NormalizeTaskbarDateFormat(string format)
+        {
+            if (format == "day" || format == "month" || format == "day-month" || format == "full")
+            {
+                return format;
+            }
+
+            return "full";
+        }
+
         private void OnAutoStartToggleChanged(object sender, RoutedEventArgs e)
         {
             if (_isUpdatingSettings)
@@ -536,6 +595,7 @@ namespace JalaliWidget
                 SettingsData settings = new SettingsData();
                 settings.ShowGregorianDays = _showGregorianDays;
                 settings.AutoStart = _autoStartToggle.IsChecked == true;
+                settings.TaskbarDateFormat = _taskbarDateFormat;
                 JavaScriptSerializer serializer = new JavaScriptSerializer();
                 File.WriteAllText(_settingsPath, serializer.Serialize(settings));
             }
@@ -557,6 +617,13 @@ namespace JalaliWidget
             _heroWeekdayText.Text = CalendarEngine.GetWeekdayName(_today);
             _heroDateText.Text = CalendarEngine.FormatJalaliDate(_today);
             _heroGregorianText.Text = "معادل میلادی · " + CalendarEngine.FormatGregorianDate(_today);
+            string taskbarDay = CalendarEngine.ToPersianDigits(today.Day.ToString(CultureInfo.InvariantCulture));
+            string taskbarYear = CalendarEngine.ToPersianDigits(today.Year.ToString(CultureInfo.InvariantCulture));
+            string taskbarMonth = CalendarEngine.GetMonthName(today.Month);
+            _taskbarDateDayPreviewText.Text = "نمونه: " + taskbarDay;
+            _taskbarDateMonthPreviewText.Text = "نمونه: " + taskbarMonth;
+            _taskbarDateDayMonthPreviewText.Text = "نمونه: " + taskbarDay + " " + taskbarMonth;
+            _taskbarDateFullPreviewText.Text = "نمونه: " + taskbarDay + " " + taskbarMonth + " " + taskbarYear;
 
             _monthNameText.Text = CalendarEngine.GetMonthName(_displayMonth);
             _yearNumberText.Text = CalendarEngine.ToPersianDigits(_displayYear.ToString(CultureInfo.InvariantCulture));
@@ -770,11 +837,13 @@ namespace JalaliWidget
         {
             public bool ShowGregorianDays { get; set; }
             public bool AutoStart { get; set; }
+            public string TaskbarDateFormat { get; set; }
 
             public SettingsData()
             {
                 ShowGregorianDays = true;
                 AutoStart = false;
+                TaskbarDateFormat = "full";
             }
         }
     }

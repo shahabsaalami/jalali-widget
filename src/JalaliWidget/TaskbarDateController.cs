@@ -20,6 +20,7 @@ namespace JalaliWidget
         private readonly DispatcherTimer _layoutTimer;
         private DateTime _displayedDate;
         private double _availableWidth;
+        private string _dateFormat = "full";
 
         public TaskbarDateController(MainWindowController mainController, FontFamily fontFamily)
         {
@@ -81,6 +82,12 @@ namespace JalaliWidget
             }
 
             _displayedDate = currentDate;
+            RenderDateText();
+        }
+
+        public void SetFormat(string format)
+        {
+            _dateFormat = String.IsNullOrEmpty(format) ? "full" : format;
             RenderDateText();
         }
 
@@ -191,18 +198,34 @@ namespace JalaliWidget
             JalaliDate jalali = CalendarEngine.FromGregorian(_displayedDate);
             string day = CalendarEngine.ToPersianDigits(jalali.Day.ToString(System.Globalization.CultureInfo.InvariantCulture));
             string month = CalendarEngine.GetMonthName(jalali.Month);
-            if (_availableWidth >= 78)
+            string year = CalendarEngine.ToPersianDigits(jalali.Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            _dateText.FontSize = _availableWidth < 64 ? 10 : 12;
+            _dateButton.Padding = new Thickness(_availableWidth < 64 ? 1 : 5, 0, _availableWidth < 64 ? 1 : 5, 0);
+
+            if (_dateFormat == "day")
+            {
+                _dateText.Text = day;
+            }
+            else if (_dateFormat == "month")
+            {
+                _dateText.Text = month;
+            }
+            else if (_dateFormat == "day-month")
+            {
+                _dateText.Text = _availableWidth < 44 ? day + Environment.NewLine + month : day + " " + month;
+            }
+            else if (_availableWidth >= 78)
             {
                 _dateText.Text = CalendarEngine.FormatJalaliDate(_displayedDate);
             }
             else if (_availableWidth >= 44)
             {
-                _dateText.Text = day + " " + month + Environment.NewLine +
-                    CalendarEngine.ToPersianDigits(jalali.Year.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                _dateText.Text = day + " " + month + Environment.NewLine + year;
             }
             else
             {
-                _dateText.Text = day;
+                _dateText.FontSize = 9;
+                _dateText.Text = day + Environment.NewLine + month + Environment.NewLine + year;
             }
 
             AutomationProperties.SetName(_dateButton, "باز کردن تقویم شمسی، " + _dateText.Text);
