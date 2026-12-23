@@ -34,7 +34,9 @@ if (-not (Test-Path -LiteralPath $compiler)) {
 New-Item -ItemType Directory -Force -Path $buildDirectory | Out-Null
 $sourceFiles = @(
     (Join-Path $projectDirectory 'Program.cs'),
+    (Join-Path $projectDirectory 'AssemblyInfo.cs'),
     (Join-Path $projectDirectory 'MainWindowController.cs'),
+    (Join-Path $projectDirectory 'ReleaseUpdateService.cs'),
     (Join-Path $projectDirectory 'DesktopWidgetController.cs'),
     (Join-Path $projectDirectory 'TaskbarDateController.cs'),
     (Join-Path $projectDirectory 'CalendarEngine.cs'),

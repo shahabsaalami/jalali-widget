@@ -31,7 +31,9 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Program.cs" />
+    <Compile Include="AssemblyInfo.cs" />
     <Compile Include="MainWindowController.cs" />
+    <Compile Include="ReleaseUpdateService.cs" />
     <Compile Include="DesktopWidgetController.cs" />
     <Compile Include="TaskbarDateController.cs" />
     <Compile Include="CalendarEngine.cs" />

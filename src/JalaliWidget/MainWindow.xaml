@@ -353,6 +353,21 @@
           </Border>
 
           <Border Padding="24,21" CornerRadius="18" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,14,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="به‌روزرسانی خیام‌نما" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+                <TextBlock x:Name="CurrentVersionText" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+                <TextBlock x:Name="UpdateStatusText" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+              </StackPanel>
+              <Button x:Name="UpdateButton" Grid.Column="1" Content="بررسی به‌روزرسانی" Style="{StaticResource AccentButtonStyle}" Margin="18,0,0,0" AutomationProperties.Name="بررسی و دانلود نسخه جدید خیام‌نما" />
+            </Grid>
+          </Border>
+
+          <Border Padding="24,21" CornerRadius="18" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,14,0,0">
             <StackPanel>
               <TextBlock Text="درباره خیام‌نما" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
               <TextBlock Text="یک تقویم شمسی رایگان برای ویندوز ۱۰ و ۱۱؛ بدون خرید اشتراک یا ثبت‌نام." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Diagnostics;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Automation;
@@ -59,6 +60,9 @@ namespace JalaliWidget
         private readonly Button _settingsButton;
         private readonly Button _settingsBackButton;
         private readonly Button _githubButton;
+        private readonly Button _updateButton;
+        private readonly TextBlock _currentVersionText;
+        private readonly TextBlock _updateStatusText;
         private readonly Button _closeYearPickerButton;
         private readonly Image _brandImage;
         private DesktopWidgetController _widgetController;
@@ -71,6 +75,7 @@ namespace JalaliWidget
         private bool _showGregorianDays;
         private bool _isUpdatingSettings;
         private string _taskbarDateFormat = "full";
+        private ReleaseUpdate _availableUpdate;
 
         public MainWindowController(Window window)
         {
@@ -118,8 +123,14 @@ namespace JalaliWidget
             _settingsButton = Find<Button>("SettingsButton");
             _settingsBackButton = Find<Button>("SettingsBackButton");
             _githubButton = Find<Button>("GithubButton");
+            _updateButton = Find<Button>("UpdateButton");
+            _currentVersionText = Find<TextBlock>("CurrentVersionText");
+            _updateStatusText = Find<TextBlock>("UpdateStatusText");
             _closeYearPickerButton = Find<Button>("CloseYearPickerButton");
             _brandImage = Find<Image>("BrandImage");
+
+            _currentVersionText.Text = "نسخهٔ فعلی: " + CalendarEngine.ToPersianDigits(ReleaseUpdateService.CurrentVersionText);
+            _updateStatusText.Text = "برای بررسی نسخهٔ تازه به اینترنت نیاز است.";
 
             _settingsPath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
@@ -317,6 +328,7 @@ namespace JalaliWidget
             _settingsButton.Click += OnSettingsClicked;
             _settingsBackButton.Click += OnSettingsBackClicked;
             _githubButton.Click += OnGithubClicked;
+            _updateButton.Click += OnUpdateButtonClicked;
             _closeYearPickerButton.Click += OnYearPickerDismissed;
             _gregorianToggle.Checked += OnGregorianToggleChanged;
             _gregorianToggle.Unchecked += OnGregorianToggleChanged;
@@ -504,6 +516,71 @@ namespace JalaliWidget
             catch
             {
                 MessageBox.Show(_window, "باز کردن لینک در مرورگر پیش‌فرض ممکن نشد.", "درباره خیام‌نما", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+
+        private async void OnUpdateButtonClicked(object sender, RoutedEventArgs e)
+        {
+            if (_availableUpdate != null)
+            {
+                await DownloadAvailableUpdateAsync();
+                return;
+            }
+
+            _updateButton.IsEnabled = false;
+            _updateButton.Content = "در حال بررسی…";
+            _updateStatusText.Text = "در حال بررسی نسخه‌های منتشرشده…";
+
+            try
+            {
+                ReleaseUpdate latest = await ReleaseUpdateService.GetLatestReleaseAsync();
+                if (latest.Version.CompareTo(ReleaseUpdateService.CurrentVersion) <= 0)
+                {
+                    _updateStatusText.Text = "برنامهٔ شما به‌روز است.";
+                    return;
+                }
+
+                _availableUpdate = latest;
+                _updateStatusText.Text = "نسخهٔ جدید " + CalendarEngine.ToPersianDigits(latest.VersionText) + " آمادهٔ دانلود است.";
+                _updateButton.Content = "دانلود نسخه " + CalendarEngine.ToPersianDigits(latest.VersionText);
+            }
+            catch
+            {
+                _updateStatusText.Text = "بررسی نسخه انجام نشد. کمی بعد دوباره تلاش کنید.";
+            }
+            finally
+            {
+                _updateButton.IsEnabled = true;
+                if (_availableUpdate == null)
+                {
+                    _updateButton.Content = "بررسی مجدد";
+                }
+            }
+        }
+
+        private async Task DownloadAvailableUpdateAsync()
+        {
+            ReleaseUpdate update = _availableUpdate;
+            _updateButton.IsEnabled = false;
+            _updateButton.Content = "در حال دانلود…";
+            _updateStatusText.Text = "فایل نسخهٔ جدید در حال دریافت است…";
+
+            try
+            {
+                string path = await ReleaseUpdateService.DownloadAsync(update);
+                _availableUpdate = null;
+                _updateStatusText.Text = "نسخهٔ " + CalendarEngine.ToPersianDigits(update.VersionText) +
+                    " دانلود شد: " + Path.GetFileName(path) + " (پوشهٔ Downloads). برای استفاده، فایل را اجرا کنید.";
+                _updateButton.Content = "بررسی مجدد";
+            }
+            catch
+            {
+                _updateStatusText.Text = "دانلود کامل نشد. دوباره تلاش کنید.";
+                _updateButton.Content = "تلاش دوباره برای دانلود";
+            }
+            finally
+            {
+                _updateButton.IsEnabled = true;
             }
         }
 
