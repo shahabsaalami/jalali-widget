@@ -352,8 +352,13 @@
             </Grid>
           </Border>
 
-          <Border Padding="20,16" CornerRadius="16" Background="{StaticResource AccentPaleBrush}" Margin="0,18,0,0">
-            <TextBlock Text="فونت فارسی برنامه همراه فایل اجرایی ارائه می‌شود و بدون دانلود جداگانه بارگذاری خواهد شد." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource AccentBrush}" />
+          <Border Padding="24,21" CornerRadius="18" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" Margin="0,14,0,0">
+            <StackPanel>
+              <TextBlock Text="درباره خیام‌نما" FontSize="16" FontWeight="SemiBold" Foreground="{StaticResource InkBrush}" />
+              <TextBlock Text="یک تقویم شمسی رایگان برای ویندوز ۱۰ و ۱۱؛ بدون خرید اشتراک یا ثبت‌نام." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" />
+              <TextBlock Text="تقویم و مناسبت‌ها همراه برنامه ارائه می‌شوند و برای استفاده از آن‌ها نیازی به اینترنت نیست." FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0" />
+              <Button x:Name="GithubButton" Content="صفحه پروژه در GitHub" Style="{StaticResource SoftButtonStyle}" Padding="15,9" HorizontalAlignment="Right" Margin="0,13,0,0" AutomationProperties.Name="باز کردن صفحه پروژه خیام‌نما در گیت‌هاب" />
+            </StackPanel>
           </Border>
         </StackPanel>
       </ScrollViewer>

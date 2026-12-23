@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Diagnostics;
 using System.Web.Script.Serialization;
 using System.Windows;
 using System.Windows.Automation;
@@ -57,6 +58,7 @@ namespace JalaliWidget
         private readonly Button _monthYearButton;
         private readonly Button _settingsButton;
         private readonly Button _settingsBackButton;
+        private readonly Button _githubButton;
         private readonly Button _closeYearPickerButton;
         private readonly Image _brandImage;
         private DesktopWidgetController _widgetController;
@@ -115,6 +117,7 @@ namespace JalaliWidget
             _monthYearButton = Find<Button>("MonthYearButton");
             _settingsButton = Find<Button>("SettingsButton");
             _settingsBackButton = Find<Button>("SettingsBackButton");
+            _githubButton = Find<Button>("GithubButton");
             _closeYearPickerButton = Find<Button>("CloseYearPickerButton");
             _brandImage = Find<Image>("BrandImage");
 
@@ -313,6 +316,7 @@ namespace JalaliWidget
             _monthYearButton.Click += OnYearPickerOpened;
             _settingsButton.Click += OnSettingsClicked;
             _settingsBackButton.Click += OnSettingsBackClicked;
+            _githubButton.Click += OnGithubClicked;
             _closeYearPickerButton.Click += OnYearPickerDismissed;
             _gregorianToggle.Checked += OnGregorianToggleChanged;
             _gregorianToggle.Unchecked += OnGregorianToggleChanged;
@@ -486,6 +490,21 @@ namespace JalaliWidget
         {
             _settingsPage.Visibility = Visibility.Collapsed;
             _mainPage.Visibility = Visibility.Visible;
+        }
+
+        private void OnGithubClicked(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://github.com/shahabsaalami/jalali-widget")
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch
+            {
+                MessageBox.Show(_window, "باز کردن لینک در مرورگر پیش‌فرض ممکن نشد.", "درباره خیام‌نما", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
         }
 
         private void OnGregorianToggleChanged(object sender, RoutedEventArgs e)
