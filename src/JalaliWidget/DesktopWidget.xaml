@@ -104,7 +104,7 @@
           </StackPanel>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
             <Button x:Name="ExpandWidgetButton" Content="⤢" Style="{StaticResource WidgetControlButtonStyle}" FontSize="17" ToolTip="باز کردن تقویم کامل" AutomationProperties.Name="باز کردن تقویم کامل" />
-            <Button x:Name="CloseWidgetButton" Content="×" Style="{StaticResource WidgetControlButtonStyle}" FontSize="19" Margin="7,0,0,0" ToolTip="بستن ویجت" AutomationProperties.Name="بستن ویجت" />
+            <Button x:Name="CloseWidgetButton" Content="×" Style="{StaticResource WidgetControlButtonStyle}" FontSize="19" Margin="7,0,0,0" ToolTip="پنهان کردن ویجت" AutomationProperties.Name="پنهان کردن ویجت" />
           </StackPanel>
         </Grid>
 

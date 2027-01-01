@@ -173,7 +173,7 @@ namespace JalaliWidget
 
         private void OnCloseClicked(object sender, RoutedEventArgs e)
         {
-            _window.Close();
+            _window.Hide();
         }
 
         private void OnTodayClicked(object sender, RoutedEventArgs e)

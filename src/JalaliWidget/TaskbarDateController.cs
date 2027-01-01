@@ -91,6 +91,11 @@ namespace JalaliWidget
             RenderDateText();
         }
 
+        public void Dispose()
+        {
+            _layoutTimer.Stop();
+        }
+
         private void OnDateClicked(object sender, RoutedEventArgs e)
         {
             _mainController.ShowTodayWidget();

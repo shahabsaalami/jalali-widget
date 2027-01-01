@@ -13,6 +13,8 @@ namespace JalaliWidget
         {
             try
             {
+                DesktopShortcutService.EnsureShortcuts();
+
                 Application application = new Application();
                 application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
@@ -45,7 +47,25 @@ namespace JalaliWidget
                     }
                 };
 
-                return application.Run(widgetWindow);
+                mainWindow.ShowInTaskbar = true;
+                mainWindow.WindowState = WindowState.Minimized;
+                mainWindow.Show();
+
+                SystemTrayController trayController = new SystemTrayController(mainController, new Action(delegate
+                {
+                    isShuttingDown = true;
+                    application.Shutdown();
+                }));
+
+                try
+                {
+                    return application.Run(widgetWindow);
+                }
+                finally
+                {
+                    trayController.Dispose();
+                    taskbarDateController.Dispose();
+                }
             }
             catch (Exception exception)
             {

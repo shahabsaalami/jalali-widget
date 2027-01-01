@@ -207,7 +207,12 @@ namespace JalaliWidget
             _mainPage.Visibility = Visibility.Visible;
             _settingsPage.Visibility = Visibility.Collapsed;
             _yearPickerLayer.Visibility = Visibility.Collapsed;
-            _window.Hide();
+            _window.ShowInTaskbar = true;
+            _window.WindowState = WindowState.Minimized;
+            if (!_window.IsVisible)
+            {
+                _window.Show();
+            }
             _widgetController.Show(_selectedDate);
         }
 

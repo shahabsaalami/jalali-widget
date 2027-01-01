@@ -35,9 +35,11 @@ New-Item -ItemType Directory -Force -Path $buildDirectory | Out-Null
 $sourceFiles = @(
     (Join-Path $projectDirectory 'Program.cs'),
     (Join-Path $projectDirectory 'AssemblyInfo.cs'),
+    (Join-Path $projectDirectory 'DesktopShortcutService.cs'),
     (Join-Path $projectDirectory 'MainWindowController.cs'),
     (Join-Path $projectDirectory 'ReleaseUpdateService.cs'),
     (Join-Path $projectDirectory 'DesktopWidgetController.cs'),
+    (Join-Path $projectDirectory 'SystemTrayController.cs'),
     (Join-Path $projectDirectory 'TaskbarDateController.cs'),
     (Join-Path $projectDirectory 'CalendarEngine.cs'),
     (Join-Path $projectDirectory 'CalendarEventCatalog.cs')
@@ -52,7 +54,9 @@ $compilerArguments = @(
     "/out:$stagedExecutable",
     '/reference:System.dll',
     '/reference:System.Core.dll',
+    '/reference:System.Drawing.dll',
     '/reference:System.Web.Extensions.dll',
+    '/reference:System.Windows.Forms.dll',
     ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\UIAutomationClient\$gacVersion\UIAutomationClient.dll")),
     ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\UIAutomationTypes\$gacVersion\UIAutomationTypes.dll")),
     ("/reference:" + (Join-Path $gacRoot "GAC_MSIL\System.Xaml\v4.0_4.0.0.0__b77a5c561934e089\System.Xaml.dll")),
