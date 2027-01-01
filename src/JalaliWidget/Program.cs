@@ -19,6 +19,7 @@ namespace JalaliWidget
                 application.ShutdownMode = ShutdownMode.OnExplicitShutdown;
 
                 Window mainWindow = LoadWindow("JalaliWidget.MainWindow.xaml");
+                mainWindow.ShowInTaskbar = false;
                 MainWindowController mainController = new MainWindowController(mainWindow);
                 Window widgetWindow = LoadWindow("JalaliWidget.DesktopWidget.xaml");
                 DesktopWidgetController widgetController = new DesktopWidgetController(widgetWindow, mainController);
@@ -42,14 +43,9 @@ namespace JalaliWidget
                     if (!isShuttingDown)
                     {
                         e.Cancel = true;
-                        isShuttingDown = true;
-                        application.Shutdown();
+                        widgetController.Hide();
                     }
                 };
-
-                mainWindow.ShowInTaskbar = true;
-                mainWindow.WindowState = WindowState.Minimized;
-                mainWindow.Show();
 
                 SystemTrayController trayController = new SystemTrayController(mainController, new Action(delegate
                 {

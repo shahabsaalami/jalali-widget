@@ -89,6 +89,14 @@ namespace JalaliWidget
             _window.Activate();
         }
 
+        internal void Hide()
+        {
+            if (_window.IsVisible)
+            {
+                _window.Hide();
+            }
+        }
+
         private T Find<T>(string name) where T : class
         {
             T element = _window.FindName(name) as T;
@@ -167,13 +175,12 @@ namespace JalaliWidget
 
         private void OnExpandClicked(object sender, RoutedEventArgs e)
         {
-            _window.Hide();
             _mainController.ShowCalendar(_selectedDate);
         }
 
         private void OnCloseClicked(object sender, RoutedEventArgs e)
         {
-            _window.Hide();
+            Hide();
         }
 
         private void OnTodayClicked(object sender, RoutedEventArgs e)

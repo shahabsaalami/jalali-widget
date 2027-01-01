@@ -175,6 +175,11 @@ namespace JalaliWidget
 
         internal void ShowCalendar(DateTime date)
         {
+            if (_widgetController != null)
+            {
+                _widgetController.Hide();
+            }
+
             _today = DateTime.Today;
             _selectedDate = date.Date;
             JalaliDate selected = CalendarEngine.FromGregorian(_selectedDate);
@@ -207,12 +212,8 @@ namespace JalaliWidget
             _mainPage.Visibility = Visibility.Visible;
             _settingsPage.Visibility = Visibility.Collapsed;
             _yearPickerLayer.Visibility = Visibility.Collapsed;
-            _window.ShowInTaskbar = true;
-            _window.WindowState = WindowState.Minimized;
-            if (!_window.IsVisible)
-            {
-                _window.Show();
-            }
+            _window.ShowInTaskbar = false;
+            _window.Hide();
             _widgetController.Show(_selectedDate);
         }
 
